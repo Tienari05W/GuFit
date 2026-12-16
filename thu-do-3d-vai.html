@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[XEM THỬ] GuFit · Áo 3D vải rủ</title>
+<style>
+:root{--acc:#c8402c;--acc2:#2f6f68;--line:#e6d6d0;--ink:#1f1719;--mut:#6d5f62}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 "Segoe UI","Be Vietnam Pro",system-ui,sans-serif;background:#fbf6f3;color:var(--ink)}
+header{background:#2a1d21;color:#f6ece8;padding:10px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header b{font-size:20px}header b span{color:#f0755f}
+.banner{background:var(--acc);color:#fff;text-align:center;padding:6px;font-size:14px}
+main{max-width:1100px;margin:0 auto;padding:18px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px}
+@media (max-width:860px){main{grid-template-columns:1fr}}
+.stage{position:relative;background:#111;border-radius:14px;overflow:hidden;aspect-ratio:4/3}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.pill{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(0,0,0,.62);color:#fff;padding:6px 14px;border-radius:999px;font-size:14px;white-space:nowrap}
+.fps{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.55);color:#fff;font-size:13px;padding:3px 8px;border-radius:6px}
+.side{display:flex;flex-direction:column;gap:14px}
+.box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}
+.box h3{margin:0 0 8px;font-size:16px}
+button{font:inherit;cursor:pointer;border-radius:999px;border:1px solid var(--line);background:#fff;padding:6px 12px;color:var(--ink)}
+button[aria-pressed=true]{background:var(--acc2);color:#fff;border-color:var(--acc2)}
+.btn{background:var(--acc);color:#fff;border-color:var(--acc);padding:10px 16px;font-weight:600;width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sw{width:30px;height:30px;padding:0;border:2px solid var(--line)}
+.sw[aria-pressed=true]{outline:2px solid var(--acc);outline-offset:2px;background-clip:padding-box}
+.note{color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<header><b>Gu<span>Fit</span></b><span>Áo 3D may bằng Blender, vải rủ theo người (bản xem thử)</span><a href="index.html" style="color:#f6ece8;margin-left:auto">← Về trang chính</a></header>
+<div class="banner">BẢN XEM THỬ: áo khoác được "may" thành mô hình 3D bằng Blender rồi mặc lên người dựng từ webcam, vải rủ và lay theo. Ảnh xử lý ngay trên máy, không gửi đi đâu.</div>
+<main>
+  <div>
+    <div class="stage" id="stage">
+      <canvas id="cVideo"></canvas>
+      <canvas id="c3d"></canvas>
+      <canvas id="cTop"></canvas>
+      <div class="fps" id="fps">– hình/giây</div>
+      <div class="pill" id="status">Bấm "Bật camera" để bắt đầu</div>
+    </div>
+    <p class="note">Mẹo: đứng hoặc ngồi cách camera 1–2 m, thấy từ đầu tới hông. Thử xoay người nghiêng sang trái phải, giơ tay, lắc người để xem áo xoay và lay theo.</p>
+  </div>
+  <div class="side">
+    <div class="box">
+      <button class="btn" id="camBtn">Bật camera</button>
+    </div>
+    <div class="box">
+      <h3>Món đồ</h3>
+      <div class="row" id="items"></div>
+      <h3 style="margin-top:12px">Màu</h3>
+      <div class="row" id="colors"></div>
+    </div>
+    <div class="box">
+      <h3>Hiệu ứng</h3>
+      <div class="row">
+        <button id="tCloth" aria-pressed="true">Mô phỏng vải</button>
+        <button id="tLight" aria-pressed="true">Ánh sáng 3D</button>
+        <button id="tBg" aria-pressed="false">Làm mờ nền</button>
+        <button id="tBones" aria-pressed="false">Hiện khung xương</button>
+      </div>
+    </div>
+    <div class="box note">
+      <b>Cách hoạt động:</b> (1) Áo được "may" trong Blender (phần mềm 3D miễn phí): dựng thân, cổ đứng, hai tay áo quanh ma-nơ-canh rồi cho mô phỏng vải chạy để áo rủ xuống theo trọng lực, xuất ra file <code>img/3d/ao-15.glb</code> kèm khung xương. (2) Trên trang này, MediaPipe dò 33 điểm cơ thể kèm độ sâu, dựng thân người 3D (vai, hông, tay). Khung xương của áo bám theo người, rồi 4.000 điểm vải được mô phỏng mỗi khung hình: vai và cổ bám chặt, gấu áo và tay áo có quán tính, trọng lực và va chạm với thân nên rủ và lay theo khi bạn di chuyển.
+      <br><br>Lúc chưa bật camera, áo 3D tự xoay để bạn xem mọi phía.
+      <br><br><b>Giới hạn:</b> mặt lưng áo không có ảnh thật nên dùng màu vải của mặt trước; ảnh sản phẩm nhỏ nên vải hơi mờ khi đứng gần; độ sâu từ webcam chỉ ước lượng, xoay quá 45° hoặc quay lưng sẽ lệch; chưa có nếp gấp nhỏ như phần mềm may ảo chuyên nghiệp.
+    </div>
+  </div>
+</main>
+<script type="module" src="js/thu-do-3d-vai.js"></script>
+</body>
+</html>

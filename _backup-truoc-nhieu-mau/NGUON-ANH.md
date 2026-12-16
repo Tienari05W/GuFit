@@ -1,0 +1,20 @@
+# Nguồn và giấy phép ảnh sản phẩm
+
+Đặt ảnh vào thư mục này với tên theo mã sản phẩm (`1.png` … `14.png`, hoặc `.jpg`/`.webp`).
+
+| Mã | Sản phẩm | File | Nguồn | Giấy phép |
+|---|---|---|---|---|
+| 1 | Áo blouse lụa cổ V | | | |
+| 2 | Sơ mi độn vai | | | |
+| 3 | Áo peplum cổ vuông | | | |
+| 4 | Áo croptop thun | | | |
+| 5 | Áo hai dây | | | |
+| 6 | Áo tay phồng | | | |
+| 7 | Áo thun oversize | | | |
+| 8 | Cardigan len mỏng | | | |
+| 9 | Quần ống rộng | | | |
+| 10 | Quần jean bó | | | |
+| 11 | Quần suông | | | |
+| 12 | Chân váy chữ A | | | |
+| 13 | Đầm thắt eo | | | |
+| 14 | Đầm suông | | | |

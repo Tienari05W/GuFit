@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head><meta charset="utf-8"><title>Kiểm tra webcam + MediaPipe</title>
+<style>body{font:15px/1.5 "Segoe UI",system-ui,sans-serif;margin:24px;background:#fbf6f3;color:#1f1719}#out{font-size:20px;font-weight:700;margin:12px 0}</style></head>
+<body>
+<h1>Kiểm tra nhanh: webcam và MediaPipe Pose (chạy trên máy, không lưu hình)</h1>
+<p>Trang này bật webcam, chạy MediaPipe Pose trên 30 khung hình rồi tắt camera. Dùng để chắc chắn máy trình bày chạy được phần thử đồ AR trực tiếp.</p>
+<div id="out">Đang chạy…</div>
+<video id="v" playsinline muted width="320"></video>
+<script type="module">
+const out = document.getElementById('out');
+const VER = '1.2.3', CDN = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}`;
+try {
+  let vision, base;
+  try { vision = await import('../mp/vision_bundle.mjs'); base = new URL('../mp/wasm', import.meta.url).href; }
+  catch { vision = await import(CDN + '/vision_bundle.mjs'); base = CDN + '/wasm'; }
+  let model = await fetch('../mp/pose_landmarker_full.task'); if (!model.ok) model = await fetch('https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task');
+  const buf = new Uint8Array(await model.arrayBuffer());
+  const fs = await vision.FilesetResolver.forVisionTasks(base);
+  let lmk; try { lmk = await vision.PoseLandmarker.createFromOptions(fs, { baseOptions: { modelAssetBuffer: buf, delegate: 'GPU' }, runningMode: 'VIDEO', numPoses: 1 }); }
+  catch { lmk = await vision.PoseLandmarker.createFromOptions(fs, { baseOptions: { modelAssetBuffer: buf, delegate: 'CPU' }, runningMode: 'VIDEO', numPoses: 1 }); }
+  const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+  const v = document.getElementById('v'); v.srcObject = stream; await v.play();
+  let frames = 0, withPose = 0, last = -1;
+  while (frames < 30) {
+    await new Promise(r => requestAnimationFrame(r));
+    if (v.currentTime === last || !v.videoWidth) continue; last = v.currentTime;
+    const res = lmk.detectForVideo(v, performance.now()); frames++;
+    if (res.landmarks?.[0]?.length === 33) withPose++;
+  }
+  stream.getTracks().forEach(t => t.stop());
+  out.textContent = `WEBCAM OK: ${frames} khung hình, ${withPose} khung thấy người (33 điểm mốc)`;
+  out.dataset.ok = '1'; document.title = out.textContent;
+} catch (e) { out.textContent = 'WEBCAM LOI: ' + (e.name || '') + ' ' + (e.message || e); document.title = out.textContent; }
+</script>
+</body>
+</html>

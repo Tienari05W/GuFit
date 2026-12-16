@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GuFit · Demo gợi ý trang phục theo dáng người</title>
+<meta name="claude:search" content="Bản demo chạy được của một website thời trang có công cụ gợi ý trang phục theo sở thích, dáng người và size. Người dùng làm quiz phong cách, tải ảnh để MediaPipe Pose đo tỉ lệ vai, eo, hông và lấy mẫu tông da, nhập số đo để phân loại dáng theo FFIT, rồi xem bảng xếp hạng sản phẩm có điểm và lý do, gợi ý size và thử áo AR 2D. Giống công cụ tìm size và thử đồ ảo của các trang bán quần áo.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbf6f3,#171213);--ink:light-dark(#1f1719,#f3ebe8);--mut:light-dark(#6d5f62,#b9a9ab);
+--band:light-dark(#2a1d21,#0e0a0b);--bandink:#f6ece8;--blush:light-dark(#f3dcd5,#3a2a2d);--card:light-dark(#fff,#221a1c);
+--line:light-dark(#e6d6d0,#3b2f31);--acc:light-dark(#c8402c,#f0755f);--acc2:light-dark(#2f6f68,#6fc2b6);--c3:light-dark(#c79a2b,#e3bb57)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.12;margin:0}
+h1{font-size:clamp(32px,5vw,50px);font-weight:700;letter-spacing:-.02em}
+h2{font-size:clamp(22px,3vw,28px);font-weight:700}
+h3{font-size:17px;font-weight:600}
+p{margin:.4em 0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(16px,3vw,32px)}
+header.top{background:var(--band);color:var(--bandink)}
+header.top .wrap{display:flex;align-items:center;gap:24px;min-height:60px;flex-wrap:wrap}
+.logo{font-weight:700;font-size:22px;letter-spacing:.02em}
+.logo span{color:var(--acc)}
+nav.menu{display:flex;gap:18px;flex-wrap:wrap;font-size:15px;opacity:.85}
+nav.menu b{color:#fff;border-bottom:2px solid var(--acc);padding-bottom:2px;font-weight:600}
+.hero{background:var(--blush);padding:28px 0 22px}
+.hero p.lead{font-size:17px;max-width:62ch;color:var(--ink)}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.steps a{background:var(--card);color:var(--ink);text-decoration:none;border:1px solid var(--line);padding:8px 14px;border-radius:99px;font-size:14px}
+.steps a:hover{border-color:var(--acc)}
+.note{font-size:13px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;margin:22px auto}
+@media(min-width:1000px){.grid.two{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
+section.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.4vw,26px)}
+section.panel>h2{margin-bottom:6px}
+.sub{color:var(--mut);font-size:14px;margin-bottom:14px}
+.q{margin:14px 0}
+.q h3{margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip i{width:14px;height:14px;border-radius:50%;display:inline-block;border:1px solid #0002}
+button.btn{font:inherit;font-weight:600;min-height:44px;padding:10px 18px;border-radius:10px;border:0;background:var(--acc);color:#fff;cursor:pointer}
+button.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible,label.file:focus-within{outline:3px solid var(--acc2);outline-offset:2px}
+label.file{display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}
+label.file input{position:absolute;opacity:0;width:1px;height:1px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.meas{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:10px}
+.meas label{font-size:13px;color:var(--mut);display:block}
+.meas input,select{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.stage{position:relative;background:light-dark(#efe4df,#2b2123);border-radius:12px;overflow:hidden;margin-top:12px;display:grid;place-items:center;min-height:260px}
+.stage canvas{max-width:100%;max-height:560px;display:block}
+.stage .ph{padding:24px;text-align:center;color:var(--mut);font-size:14px;max-width:44ch}
+.status{font-size:14px;margin-top:8px;min-height:1.4em}
+.status.err{color:var(--acc)}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--acc2);width:0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mut);font-size:13px}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.ok{color:var(--acc2);font-weight:600}.no{color:var(--mut)}
+.verdict{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:14px 0 6px;padding:14px 16px;border-radius:10px;background:var(--blush)}
+.verdict b{font-size:26px}
+.formula{font-size:14px;background:var(--bg);border:1px dashed var(--line);border-radius:8px;padding:8px 10px;margin:8px 0}
+.swatches{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.sw{width:44px;height:44px;border-radius:8px;border:2px solid transparent;cursor:pointer;font:600 12px/1 inherit;display:grid;place-items:end center;padding-bottom:4px}
+.sw[aria-pressed=true]{border-color:var(--acc);outline:2px solid var(--card);outline-offset:-4px}
+.skinrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start}
+.patch{width:84px;height:84px;border-radius:12px;border:1px solid var(--line)}
+.wts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:8px 0 14px}
+.wts label{font-size:14px;display:block}
+.wts input{width:100%;accent-color:var(--acc)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.prods{display:grid;gap:12px}
+.prod{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--card)}
+.prod.top1{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.prod.out{opacity:.55}
+.prod canvas{width:96px;height:120px;border-radius:8px;background:var(--blush)}
+.prod .hd{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.prod .sc{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.stack{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--line);margin:6px 0}
+.stack i{display:block;height:100%}
+.brk{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+.why{margin:6px 0 0;padding-left:18px;font-size:14px}
+.why li.warn{color:var(--acc)}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--blush);margin-right:4px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.acts button{font:inherit;font-size:14px;min-height:40px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.acts button[aria-pressed=true]{background:var(--acc2);color:#fff;border-color:var(--acc2)}
+.conf{display:flex;align-items:center;gap:10px;margin:8px 0}
+.conf .m{flex:1;height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.conf .m i{display:block;height:100%;background:var(--acc2)}
+.big{font-size:44px;font-weight:700;line-height:1}
+td.hit{background:light-dark(#dcefeb,#1f3a36);font-weight:600}
+details{margin-top:12px;font-size:14px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+footer{background:var(--band);color:var(--bandink);padding:22px 0;margin-top:30px;font-size:14px}
+footer p{max-width:80ch;opacity:.9}
+.scroll{overflow-x:auto}
+.mirror{transform:scaleX(-1)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="logo">Gu<span>Fit</span></div>
+  <nav class="menu"><span>Hàng mới</span><span>Áo</span><span>Quần &amp; váy</span><span>Đầm</span><b>Tư vấn dáng &amp; size</b></nav>
+</div></header>
+
+<div class="hero"><div class="wrap">
+  <h1>Chọn đồ hợp gu, hợp dáng, đúng size</h1>
+  <p class="lead">Trả lời vài câu về sở thích, tải một ảnh đứng thẳng hoặc nhập số đo. Hệ thống phân loại dáng, xếp hạng sản phẩm bằng điểm có giải thích, gợi ý size và cho thử áo lên ảnh.</p>
+  <div class="steps">
+    <a href="#quiz">1. Sở thích</a><a href="#photo">2. Ảnh &amp; số đo</a><a href="#shape">3. Phân tích dáng</a><a href="#skin">4. Tông da</a><a href="#recs">5. Gợi ý</a><a href="#size">6. Size</a><a href="#ar">7. Thử đồ AR</a>
+  </div>
+  <p class="note" style="margin-top:12px">Bản demo cho đồ án môn học. Thương hiệu, sản phẩm, bảng size, ngưỡng và trọng số đều là số liệu minh họa. Ảnh được xử lý ngay trên trình duyệt, không gửi đi đâu.</p>
+</div></div>
+
+<main class="wrap">
+<div class="grid two">
+  <div style="display:grid;gap:20px;align-content:start">
+    <section class="panel" id="quiz">
+      <h2>1. Sở thích của bạn</h2>
+      <div class="sub">Quiz ngắn. Sở thích là thành phần nặng nhất trong điểm.</div>
+      <div class="q"><h3>Nhóm màu bạn hay mặc</h3><div class="chips" id="qColor"></div></div>
+      <div class="q"><h3>Phong cách</h3><div class="chips" id="qStyle"></div></div>
+      <div class="q"><h3>Muốn che vùng nào</h3><div class="chips" id="qHide"></div></div>
+      <div class="q"><h3>Muốn khoe vùng nào</h3><div class="chips" id="qShow"></div></div>
+      <div class="q"><h3>Tông da của bạn ngả</h3><div class="chips" id="qUnder"></div></div>
+    </section>
+
+    <section class="panel" id="photo">
+      <h2>2. Ảnh và số đo</h2>
+      <div class="sub">Ảnh chụp thẳng, thấy từ đầu đến chân, tay hơi dang khỏi người, mặc đồ gọn. Số đo vòng (cm) giúp phân loại theo FFIT và chọn size chính xác hơn.</div>
+      <div class="row">
+        <label class="file">Tải ảnh lên<input type="file" id="file" accept="image/*"></label>
+        <button class="btn ghost" id="camBtn">Dùng camera</button>
+      </div>
+      <div class="status" id="status"></div>
+      <div class="bar" id="loadbar" hidden><i></i></div>
+      <div class="stage" id="stage"><div class="ph" id="ph">Chưa có ảnh. Bạn vẫn xem được gợi ý từ số đo bên dưới (đang điền sẵn số đo ví dụ của "bạn Lan" trong báo cáo).</div><canvas id="cv" hidden></canvas></div>
+      <div class="meas">
+        <div><label for="mH">Chiều cao (cm)</label><input id="mH" type="number" inputmode="decimal" value="160"></div>
+        <div><label for="mN">Vòng ngực N</label><input id="mN" type="number" inputmode="decimal" value="88"></div>
+        <div><label for="mE">Vòng eo E</label><input id="mE" type="number" inputmode="decimal" value="66"></div>
+        <div><label for="mM">Vòng mông M</label><input id="mM" type="number" inputmode="decimal" value="90"></div>
+        <div><label for="mHH">Mông cao (tùy chọn)</label><input id="mHH" type="number" inputmode="decimal" placeholder="vd 84"></div>
+      </div>
+      <div class="row" style="margin-top:10px"><button class="btn ghost" id="clearM">Xóa số đo vòng (chỉ dùng ảnh)</button></div>
+    </section>
+  </div>
+
+  <div style="display:grid;gap:20px;align-content:start">
+    <section class="panel" id="shape">
+      <h2>3. Phân tích dáng người</h2>
+      <div class="sub">Hai nguồn: tỉ lệ đo từ ảnh (MediaPipe Pose) và công thức FFIT từ số đo vòng. Có số đo đủ 3 vòng thì dùng FFIT; không có thì dùng ảnh.</div>
+      <div id="verdict"></div>
+      <h3 style="margin-top:16px">a. Từ ảnh: tỉ lệ vai, eo, hông</h3>
+      <div id="photoTbl" class="note">Chưa có ảnh.</div>
+      <details><summary>Ngưỡng dùng cho ảnh (giả định của nhóm, chỉnh được)</summary>
+        <div class="meas">
+          <div><label for="tShape">Chênh vai–hông (%)</label><input id="tShape" type="number" value="5" step="1"></div>
+          <div><label for="tHour">Eo / TB(vai, hông) ≤ (đồng hồ cát)</label><input id="tHour" type="number" value="0.75" step="0.01"></div>
+          <div><label for="tApple">Eo / max(vai, hông) ≥ (quả táo)</label><input id="tApple" type="number" value="0.9" step="0.01"></div>
+        </div>
+      </details>
+      <h3 style="margin-top:16px">b. Từ số đo: công thức FFIT (cm)</h3>
+      <div class="sub" style="margin:2px 0 6px">Theo Lee, Istook, Nam &amp; Park (2007), đổi inch sang cm. Xét lần lượt từ trên xuống, dáng đầu tiên thỏa điều kiện được chọn.</div>
+      <div id="ffitTbl" class="scroll"></div>
+      <div class="row" style="margin-top:12px"><label for="ovShape" style="font-size:14px">Bạn tự chọn dáng (ghi đè):</label><select id="ovShape" style="max-width:240px"></select></div>
+    </section>
+
+    <section class="panel" id="skin">
+      <h2>4. Tông da</h2>
+      <div class="sub">Lấy mẫu vùng má trên ảnh, đổi sang CIELAB, tính ITA, rồi gán tông gần nhất trên thang Monk 10 tông. Chỉ dùng như luật mềm (10% của điểm sở thích); bạn tự chọn lại được.</div>
+      <div id="skinOut"></div>
+      <div class="swatches" id="monk"></div>
+    </section>
+  </div>
+</div>
+
+<section class="panel" id="recs">
+  <h2>5. Gợi ý cho bạn</h2>
+  <div class="formula" id="fx"></div>
+  <div class="wts">
+    <div><label for="wP">Sở thích: <b id="wPv"></b></label><input type="range" id="wP" min="0" max="1" step="0.05" value="0.5"></div>
+    <div><label for="wD">Hợp dáng: <b id="wDv"></b></label><input type="range" id="wD" min="0" max="1" step="0.05" value="0.3"></div>
+    <div><label for="wS">Size: <b id="wSv"></b></label><input type="range" id="wS" min="0" max="1" step="0.05" value="0.2"></div>
+  </div>
+  <div class="row" style="justify-content:space-between">
+    <div class="legend"><span><i style="background:var(--acc)"></i>Sở thích</span><span><i style="background:var(--acc2)"></i>Hợp dáng</span><span><i style="background:var(--c3)"></i>Size</span></div>
+    <div class="row"><label for="kind" style="font-size:14px">Lọc:</label><select id="kind" style="width:auto"><option value="all">Tất cả</option><option value="top">Áo</option><option value="bottom">Quần, váy</option><option value="dress">Đầm</option></select></div>
+  </div>
+  <div class="prods" id="prods" style="margin-top:12px"></div>
+  <details><summary>Cách tính từng thành phần</summary>
+    <p><b>Sở thích</b> = 0,5 × khớp màu + 0,4 × khớp phong cách + 0,1 × hợp tông da. Khớp = 1 nếu thuộc nhóm bạn chọn, 0,2 nếu không. Hợp tông da = 0,6 × hợp tông ấm/lạnh + 0,4 × độ tương phản sáng tối giữa màu áo và tông Monk.</p>
+    <p><b>Hợp dáng</b>: bắt đầu 0,6; có đặc điểm "ưu tiên" của dáng thì 1,0; có đặc điểm "hạ điểm" thì 0,2. Sau đó cộng trừ theo vùng muốn che/khoe: lộ vùng muốn che −0,3; che được vùng muốn che +0,1; khoe vùng muốn khoe +0,15. Giới hạn trong 0–1. Không loại hẳn sản phẩm nào vì dáng.</p>
+    <p><b>Size</b> = độ chắc chắn của size khuyên dùng (mục 6). Sản phẩm hết size khuyên dùng bị lọc ra ở bước 1.</p>
+  </details>
+</section>
+
+<div class="grid two">
+  <section class="panel" id="size">
+    <h2>6. Tư vấn size</h2>
+    <div class="sub">Chọn "Xem size" ở một sản phẩm. So số đo của bạn với bảng size (minh họa), mỗi size có tâm ±2 cm.</div>
+    <div id="sizeOut"></div>
+  </section>
+  <section class="panel" id="ar">
+    <h2>7. Thử đồ AR 2D (giai đoạn 2)</h2>
+    <div class="sub">Áo được neo vào 2 điểm mốc vai (11, 12), quần và váy neo vào hông, gối, cổ chân. Giúp xem màu, kiểu và phối đồ; không dùng để kết luận vừa size.</div>
+    <div class="row"><span id="arPick" class="note"></span></div>
+    <div class="row" style="margin-top:8px"><button class="btn" id="arCam">Thử bằng camera</button><button class="btn ghost" id="arStop" hidden>Tắt camera</button></div>
+    <div class="stage" id="arStage"><div class="ph" id="arPh">Tải ảnh ở mục 2 hoặc bật camera, rồi bấm "Thử AR" ở sản phẩm.</div><canvas id="arCv" hidden></canvas><video id="vid" playsinline muted hidden></video></div>
+    <div class="status" id="arStatus"></div>
+  </section>
+</div>
+</main>
+
+<footer><div class="wrap">
+  <p><b>Ghi chú phương pháp.</b> Phân loại dáng theo FFIT (Simmons, Istook &amp; Devarajan; ngưỡng cm theo Lee et al., 2007), xây dựng trên phụ nữ Mỹ nên cần kiểm tra lại với người Việt. "Quả táo" là nhóm bổ sung của bảng rút gọn, không có trong FFIT. Tông da: ITA theo Chardon (1991), thang Monk 10 tông do Google công bố năm 2022; ánh sáng và camera làm lệch màu. Điểm mốc cơ thể: Google MediaPipe Pose Landmarker (33 điểm, có mặt nạ phân đoạn), chạy trên trình duyệt.</p>
+  <p>Mọi sản phẩm, giá, bảng size, ngưỡng và trọng số trong demo là giả định minh họa, sẽ được hiệu chỉnh bằng dữ liệu thật và A/B test.</p>
+</div></footer>
+
+<script type="module">
+{
+const $=s=>document.querySelector(s);
+const f2=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('vi-VN',{minimumFractionDigits:d,maximumFractionDigits:d}):'–';
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+
+/* ---------- data ---------- */
+const COLORS={pastel:'Pastel',trung:'Trung tính',toi:'Tối',ruc:'Rực rỡ',dat:'Tông đất'};
+const COLOR_DOT={pastel:'#f4c7d0',trung:'#e9e2d6',toi:'#262626',ruc:'#d8352a',dat:'#9a6a43'};
+const STYLES={toigian:'Tối giản',nutinh:'Nữ tính',congso:'Công sở',nangdong:'Năng động',cati:'Cá tính'};
+const HIDE={bung:'Bụng',baptay:'Bắp tay',dui:'Đùi',hong:'Hông'};
+const SHOW={eo:'Eo',vai:'Vai',chan:'Chân'};
+const UNDER={warm:'Ấm',cool:'Lạnh',neutral:'Không rõ'};
+const AREA={...HIDE,...SHOW};
+const TAG={'co-v':'cổ V','nhan-vai':'nhấn vai','do-vai':'độn vai','tay-phong':'tay phồng','peplum':'peplum tạo eo','layer':'layer','chiet-eo':'chiết eo','that-lung':'thắt lưng','qua-rong':'dáng quá rộng','suong-thang':'suông thẳng','ong-rong':'ống rộng','quan-suong-toi':'quần suông tối màu','quan-bo-sang':'quần bó màu sáng','chu-a':'chữ A','bo-bung':'bó bụng'};
+const SHAPES={
+ hourglass:{name:'Đồng hồ cát',sign:'Vai ≈ hông, eo nhỏ rõ',prio:['chiet-eo','that-lung'],avoid:['qua-rong']},
+ pear:{name:'Quả lê',sign:'Hông > vai',prio:['nhan-vai','quan-suong-toi'],avoid:['quan-bo-sang']},
+ inverted:{name:'Tam giác ngược',sign:'Vai > hông',prio:['co-v','ong-rong'],avoid:['do-vai','tay-phong']},
+ rectangle:{name:'Chữ nhật',sign:'Vai ≈ eo ≈ hông',prio:['peplum','layer'],avoid:['suong-thang']},
+ apple:{name:'Quả táo',sign:'Eo ≥ vai, hông',prio:['co-v','chu-a'],avoid:['chiet-eo','that-lung','bo-bung']}
+};
+const P=(id,name,kind,price,cname,hex,fam,temp,style,tags,shows,covers,fit,sizes,draw)=>({id,name,kind,price,color:{name:cname,hex,fam,temp},style,tags,shows,covers,fit,sizes,draw});
+const CATALOG=[
+ P(1,'Áo blouse lụa cổ V','top',459000,'hồng phấn','#f2b8c3','pastel','warm','nutinh',['co-v'],[],['baptay'],'vua',['S','M','L','XL'],{neck:'v',sleeve:'short',len:'hip'}),
+ P(2,'Sơ mi độn vai','top',529000,'trắng ngà','#efe8dc','trung','neutral','congso',['do-vai','nhan-vai'],['vai'],['baptay'],'vua',['S','M','L'],{neck:'round',sleeve:'padded',len:'hip'}),
+ P(3,'Áo peplum cổ vuông','top',489000,'xanh mint','#a9dccb','pastel','cool','nutinh',['peplum'],['eo'],['bung'],'om',['S','M','L','XL'],{neck:'square',sleeve:'short',len:'peplum'}),
+ P(4,'Áo croptop thun','top',259000,'đỏ cam','#d9412e','ruc','warm','nangdong',['bo-bung'],['bung','eo'],[],'om',['S','M','L'],{neck:'round',sleeve:'short',len:'crop'}),
+ P(5,'Áo hai dây','top',219000,'đen','#1f1f22','toi','neutral','cati',[],['baptay','vai'],[],'om',['S','M','L','XL'],{neck:'square',sleeve:'none',len:'hip'}),
+ P(6,'Áo tay phồng','top',499000,'vàng bơ','#f3dc8b','pastel','warm','nutinh',['tay-phong','nhan-vai'],['vai'],['baptay'],'vua',['S','M'],{neck:'round',sleeve:'puff',len:'hip'}),
+ P(7,'Áo thun oversize','top',349000,'xám tro','#9a9ca3','trung','cool','toigian',['qua-rong','suong-thang'],[],['bung','baptay','hong'],'rong',['S','M','L','XL'],{neck:'round',sleeve:'short',len:'long'}),
+ P(8,'Cardigan len mỏng','top',559000,'kem','#e8dcc2','trung','warm','toigian',['layer','co-v'],[],['baptay','bung'],'vua',['S','M','L','XL'],{neck:'v',sleeve:'long',len:'hip',open:true}),
+ P(9,'Quần ống rộng','bottom',489000,'be','#cdb48f','dat','warm','toigian',['ong-rong'],[],['dui','hong'],'rong',['S','M','L','XL'],{cut:'wide'}),
+ P(10,'Quần jean bó','bottom',429000,'xanh nhạt','#a7c3df','pastel','cool','nangdong',['quan-bo-sang'],['dui','hong','chan'],[],'om',['S','M','L','XL'],{cut:'skinny'}),
+ P(11,'Quần suông','bottom',459000,'đen','#24242a','toi','neutral','congso',['quan-suong-toi'],[],['dui','hong'],'vua',['S','M','L','XL'],{cut:'straight'}),
+ P(12,'Chân váy chữ A','bottom',399000,'nâu đất','#8a5a3b','dat','warm','nutinh',['chu-a'],['eo','chan'],['hong','dui'],'vua',['S','M','L'],{cut:'aline'}),
+ P(13,'Đầm thắt eo','dress',699000,'xanh navy','#26345c','toi','cool','congso',['chiet-eo','that-lung'],['eo'],['dui'],'om',['S','M','L'],{neck:'v',sleeve:'short',skirt:'aline'}),
+ P(14,'Đầm suông','dress',589000,'tím lavender','#c9bde8','pastel','cool','toigian',['suong-thang'],[],['bung','hong','dui'],'rong',['S','M','L','XL'],{neck:'round',sleeve:'short',skirt:'straight'})
+];
+const SIZES=['S','M','L','XL'];
+const CHART={S:{N:80,E:62,M:86},M:{N:84,E:66,M:90},L:{N:88,E:70,M:94},XL:{N:93,E:75,M:99}};
+const DIMW={top:{N:.7,E:.3},bottom:{E:.5,M:.5},dress:{N:.4,E:.3,M:.3}};
+const DIMN={N:'Ngực',E:'Eo',M:'Mông'};
+const MONK=['#f6ede4','#f3e7db','#f7ead0','#eadaba','#d7bd96','#a07e56','#825c43','#604134','#3a312a','#292420'];
+
+/* ---------- state ---------- */
+const S={color:new Set(['pastel','trung']),style:new Set(['toigian','nutinh']),hide:new Set(['baptay']),show:new Set(),under:'warm',
+ photo:null, /* {metrics, skin} */ monk:null, monkAuto:null, override:'', sizeFor:1, arTop:1, arBottom:11, arDress:null};
+
+/* ---------- color math ---------- */
+const hex2rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+function rgb2lab([r,g,b]){
+ const lin=c=>{c/=255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4};
+ const R=lin(r),G=lin(g),B=lin(b);
+ let x=(R*.4124+G*.3576+B*.1805)/.95047,y=R*.2126+G*.7152+B*.0722,z=(R*.0193+G*.1192+B*.9505)/1.08883;
+ const f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;
+ x=f(x);y=f(y);z=f(z);
+ return [116*y-16,500*(x-y),200*(y-z)];
+}
+const ita=([L,,b])=>Math.atan2(L-50,b)*180/Math.PI;
+function itaCat(v){return v>55?'rất sáng':v>41?'sáng':v>28?'trung bình':v>10?'ngăm (tan)':v>-30?'nâu':'tối'}
+const MONKLAB=MONK.map(h=>rgb2lab(hex2rgb(h)));
+function nearestMonk(lab){let best=0,bd=1e9;MONKLAB.forEach((m,i)=>{const d=Math.hypot(m[0]-lab[0],m[1]-lab[1],m[2]-lab[2]);if(d<bd){bd=d;best=i}});return {i:best,d:bd}}
+
+/* ---------- quiz UI ---------- */
+function chips(el,map,key,multi,dots){
+ const box=$(el);
+ box.innerHTML=Object.entries(map).map(([k,v])=>`<button class="chip" data-k="${k}" aria-pressed="false">${dots?`<i style="background:${dots[k]}"></i>`:''}${v}</button>`).join('');
+ const sync=()=>box.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',multi?S[key].has(b.dataset.k):S[key]===b.dataset.k));
+ box.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const k=b.dataset.k;
+  if(multi){S[key].has(k)?S[key].delete(k):S[key].add(k)}else S[key]=k;sync();render()});
+ sync();
+}
+chips('#qColor',COLORS,'color',true,COLOR_DOT);chips('#qStyle',STYLES,'style',true);chips('#qHide',HIDE,'hide',true);chips('#qShow',SHOW,'show',true);chips('#qUnder',UNDER,'under',false);
+
+/* ---------- measurements ---------- */
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)&&v>0?v:null};
+function meas(){return {H:num('#mH'),N:num('#mN'),E:num('#mE'),M:num('#mM'),HH:num('#mHH')}}
+['#mH','#mN','#mE','#mM','#mHH','#tShape','#tHour','#tApple'].forEach(id=>$(id).addEventListener('input',()=>{if(S.photo&&(id==='#mH'))recomputePhotoCm();render()}));
+$('#clearM').addEventListener('click',()=>{['#mN','#mE','#mM','#mHH'].forEach(id=>$(id).value='');render()});
+
+/* ---------- FFIT ---------- */
+function ffit(m){
+ const {N,E,M,HH}=m;if(!(N&&E&&M))return null;
+ const NM=N-M,MN=M-N,NE=N-E,ME=M-E,HE=HH?HH/E:null;
+ const rows=[];
+ const add=(name,group,conds)=>rows.push({name,group,conds,ok:conds.every(c=>c.ok===true),na:conds.some(c=>c.ok===null)});
+ const c=(t,v,ok)=>({t,v,ok});
+ rows.push({name:'Quả táo (nhóm bổ sung)',group:'apple',conds:[c('E ≥ N và E ≥ M',`E=${E}; N=${N}; M=${M}`,E>=N&&E>=M)],ok:E>=N&&E>=M});
+ add('Đồng hồ cát','hourglass',[c('N − M ≤ 2,5',f2(NM,1),NM<=2.5),c('M − N < 9,1',f2(MN,1),MN<9.1),c('N − E ≥ 22,9 hoặc M − E ≥ 25,4',`${f2(NE,1)} / ${f2(ME,1)}`,NE>=22.9||ME>=25.4)]);
+ add('Đồng hồ cát dưới','hourglass',[c('9,1 ≤ M − N < 25,4',f2(MN,1),MN>=9.1&&MN<25.4),c('M − E ≥ 22,9',f2(ME,1),ME>=22.9),c('mông cao / E < 1,193',HE?f2(HE,3):'thiếu số đo',HE?HE<1.193:null)]);
+ add('Đồng hồ cát trên','hourglass',[c('2,5 < N − M < 25,4',f2(NM,1),NM>2.5&&NM<25.4),c('N − E ≥ 22,9',f2(NE,1),NE>=22.9)]);
+ add('Thìa (spoon)','pear',[c('M − N > 5,1',f2(MN,1),MN>5.1),c('M − E ≥ 17,8',f2(ME,1),ME>=17.8),c('mông cao / E ≥ 1,193',HE?f2(HE,3):'thiếu số đo',HE?HE>=1.193:null)]);
+ add('Tam giác (quả lê)','pear',[c('M − N ≥ 9,1',f2(MN,1),MN>=9.1),c('M − E < 22,9',f2(ME,1),ME<22.9)]);
+ add('Tam giác ngược','inverted',[c('N − M ≥ 9,1',f2(NM,1),NM>=9.1),c('N − E < 22,9',f2(NE,1),NE<22.9)]);
+ add('Chữ nhật','rectangle',[c('|N − M| < 9,1',f2(Math.abs(NM),1),Math.abs(NM)<9.1),c('N − E < 22,9',f2(NE,1),NE<22.9),c('M − E < 25,4',f2(ME,1),ME<25.4)]);
+ const hit=rows.find(r=>r.ok);
+ return {rows,hit};
+}
+
+/* ---------- photo shape ---------- */
+function photoShape(pm){
+ if(!pm)return null;
+ const t=(num('#tShape')??5)/100,th=num('#tHour')??.75,ta=num('#tApple')??.9;
+ const {sh,wa,hi}=pm;const r=hi/sh, wAvg=wa/((sh+hi)/2), wMax=wa/Math.max(sh,hi);
+ const steps=[
+  {t:`Eo / max(vai, hông) = ${f2(wMax)} ≥ ${f2(ta)}`,ok:wMax>=ta,g:'apple'},
+  {t:`Hông / vai = ${f2(r,3)} > ${f2(1+t,2)} (hông rộng hơn vai trên ${Math.round(t*100)}%)`,ok:r>1+t,g:'pear'},
+  {t:`Vai / hông = ${f2(1/r,3)} > ${f2(1+t,2)} (vai rộng hơn hông trên ${Math.round(t*100)}%)`,ok:1/r>1+t,g:'inverted'},
+  {t:`Eo / TB(vai, hông) = ${f2(wAvg)} ≤ ${f2(th)}`,ok:wAvg<=th,g:'hourglass'},
+  {t:'Còn lại: vai ≈ eo ≈ hông',ok:true,g:'rectangle'}];
+ const hit=steps.find(s=>s.ok);
+ return {steps,hit,r,wAvg,wMax};
+}
+
+/* ---------- size ---------- */
+function dimScore(v,c){const d=Math.abs(v-c);return d<=2?1-.5*(d/2)**2:Math.max(0,.5-.125*(d-2))}
+function bodyDims(){
+ const m=meas(),pe=S.photo?.metrics?.circ;const out={};
+ for(const k of ['N','E','M']){ if(m[k])out[k]={v:m[k],src:'nhập tay',f:1}; else if(pe&&pe[k])out[k]={v:pe[k],src:'ước lượng từ ảnh',f:.6}; }
+ return out;
+}
+function sizeAdvice(kind,fit){
+ const D=bodyDims(),W=DIMW[kind];const keys=Object.keys(W).filter(k=>D[k]);
+ if(!keys.length)return {best:null,conf:.5,rows:[],keys:Object.keys(W),D,note:'Chưa có số đo, dùng độ chắc chắn trung tính 0,5.'};
+ const wsum=keys.reduce((a,k)=>a+W[k],0);
+ const rows=SIZES.map(s=>{const per={};let sc=0;keys.forEach(k=>{per[k]=dimScore(D[k].v,CHART[s][k]);sc+=W[k]*per[k]});return {s,per,sc:sc/wsum}});
+ const sorted=[...rows].sort((a,b)=>b.sc-a.sc);let best=sorted[0];const second=sorted[1];let note='';
+ if(second&&second.sc>=best.sc-.12){
+  const lo=SIZES.indexOf(best.s)<SIZES.indexOf(second.s)?best:second, up=lo===best?second:best;
+  const pick=fit==='om'?up:fit==='rong'?lo:best;
+  note=`Bạn nằm giữa ${lo.s} và ${up.s}. Form ${fit==='om'?'ôm nên chọn size lớn hơn':fit==='rong'?'rộng nên chọn size nhỏ hơn':'vừa, chọn size có điểm cao hơn'}: ${pick.s}.`;
+  best=pick;
+ }
+ const srcF=keys.reduce((a,k)=>a+W[k]*D[k].f,0)/wsum;
+ const missing=Object.keys(W).filter(k=>!D[k]);const cover=wsum;
+ const conf=best.sc*srcF*(cover<1?.85:1);
+ return {best:best.s,conf,raw:best.sc,srcF,rows,keys:Object.keys(W),D,note,missing};
+}
+
+/* ---------- scoring ---------- */
+function curShape(){
+ if(S.override)return {g:S.override,src:'bạn tự chọn'};
+ const ff=ffit(meas());
+ if(ff&&ff.hit)return {g:ff.hit.group,src:`FFIT từ số đo (${ff.hit.name})`};
+ const ps=photoShape(S.photo?.metrics);
+ if(ps)return {g:ps.hit.g,src:'tỉ lệ đo từ ảnh'};
+ if(ff)return {g:'rectangle',src:'FFIT không khớp nhóm nào, tạm coi chữ nhật'};
+ return {g:'rectangle',src:'chưa đủ dữ liệu, tạm coi chữ nhật'};
+}
+function skinL(){const i=S.monk??S.monkAuto??3;return {i,L:MONKLAB[i][0]}}
+function scoreItem(p,shape){
+ const why=[],warn=[];
+ const cm=S.color.has(p.color.fam)?1:.2, st=S.style.has(p.style)?1:.2;
+ if(cm===1)why.push(`Bạn chọn nhóm màu ${COLORS[p.color.fam].toLowerCase()}`);
+ if(st===1)why.push(`Đúng phong cách ${STYLES[p.style].toLowerCase()}`);
+ const u=S.under==='neutral'||p.color.temp==='neutral'?.7:(S.under===p.color.temp?1:.4);
+ const sk=skinL(),pl=rgb2lab(hex2rgb(p.color.hex))[0],con=clamp(Math.abs(pl-sk.L)/40);
+ const tone=.6*u+.4*con;
+ const pref=.5*cm+.4*st+.1*tone;
+ const sh=SHAPES[shape];let fit=.6,fitWhy='trung tính';
+ const pr=p.tags.filter(t=>sh.prio.includes(t)),av=p.tags.filter(t=>sh.avoid.includes(t));
+ if(pr.length&&!av.length){fit=1;fitWhy='ưu tiên';why.push(`${cap(TAG[pr[0]])} hợp dáng ${sh.name.toLowerCase()}`)}
+ else if(av.length&&!pr.length){fit=.2;fitWhy='hạ điểm';warn.push(`Lưu ý: ${TAG[av[0]]} thường không tôn dáng ${sh.name.toLowerCase()}`)}
+ else if(pr.length&&av.length){fit=.6;fitWhy='vừa ưu tiên vừa hạ điểm';warn.push(`${cap(TAG[pr[0]])} hợp dáng, nhưng ${TAG[av[0]]} thì không`)}
+ const adj=[];
+ S.hide.forEach(a=>{if(p.shows.includes(a)){adj.push(-.3);warn.push(`Làm lộ vùng bạn muốn che: ${AREA[a].toLowerCase()}`)}else if(p.covers.includes(a)){adj.push(.1);why.push(`Che được ${AREA[a].toLowerCase()}`)}});
+ S.show.forEach(a=>{if(p.shows.includes(a)){adj.push(.15);why.push(`Khoe ${AREA[a].toLowerCase()} như bạn muốn`)}});
+ const adjSum=adj.reduce((a,b)=>a+b,0);
+ const fitF=clamp(fit+adjSum);
+ const sz=sizeAdvice(p.kind,p.fit);
+ const inStock=!sz.best||p.sizes.includes(sz.best);
+ if(sz.best)why.push(`Size ${sz.best}, chắc chắn ${f2(sz.conf)}`);
+ return {p,pref,cm,st,tone,u,con,fit,fitWhy,adjSum,fitF,sz,inStock,why,warn};
+}
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+function weights(){const a=+$('#wP').value,b=+$('#wD').value,c=+$('#wS').value;const s=a+b+c||1;return {a,b,c,s}}
+
+/* ---------- garment drawing ---------- */
+const L=(lm,i,w,h)=>lm[i]?{x:lm[i].x*w,y:lm[i].y*h,v:lm[i].visibility??1}:null;
+function shade(ctx,hex,x0,x1){const g=ctx.createLinearGradient(x0,0,x1,0);g.addColorStop(0,mix(hex,-.22));g.addColorStop(.35,hex);g.addColorStop(.65,hex);g.addColorStop(1,mix(hex,-.22));return g}
+function mix(hex,k){const c=hex2rgb(hex).map(v=>Math.round(k<0?v*(1+k):v+(255-v)*k));return `rgb(${c})`}
+function frame(a,b,toward){ /* local frame: origin mid(a,b), x along a->b, y perpendicular toward point */
+ const o={x:(a.x+b.x)/2,y:(a.y+b.y)/2};let ux=b.x-a.x,uy=b.y-a.y;const len=Math.hypot(ux,uy)||1;ux/=len;uy/=len;
+ let vx=-uy,vy=ux;if((toward.x-o.x)*vx+(toward.y-o.y)*vy<0){vx=-vx;vy=-vy}
+ return {o,len,ux,uy,vx,vy,toL:p=>({x:(p.x-o.x)*ux+(p.y-o.y)*uy,y:(p.x-o.x)*vx+(p.y-o.y)*vy})};
+}
+function drawTop(ctx,pts,item,hipHalfPx,dressSkirt){
+ const {ls,rs,lh,rh,le,re,lk,rk}=pts;
+ const a=rs.x<ls.x?rs:ls,b=a===rs?ls:rs; /* a = image-left shoulder */
+ const ea=a===rs?re:le,eb=a===rs?le:re;
+ const hm={x:(lh.x+rh.x)/2,y:(lh.y+rh.y)/2};
+ const F=frame(a,b,hm);const sw=F.len;const T=Math.max(F.toL(hm).y,sw*.8);
+ const d=item.draw,fitK={om:.9,vua:1,rong:1.2}[item.fit]||1;
+ const hipH=(hipHalfPx?hipHalfPx:sw*.52);
+ ctx.save();ctx.translate(F.o.x,F.o.y);ctx.transform(F.ux,F.uy,F.vx,F.vy,0,0);
+ const so=sw*.5*(d.sleeve==='padded'?1.24:1.1)*(item.fit==='rong'?1.08:1);
+ const ch=sw*.5*fitK*.98, wa=Math.min(ch,hipH)*({om:.86,vua:.95,rong:1.12}[item.fit]||1);
+ const armY=T*.3, waY=T*.62;
+ let hemY=d.len==='crop'?T*.55:d.len==='long'?T*1.18:d.len==='peplum'?T*1.0:T*1.06;
+ let hemH=d.len==='crop'?wa:hipH*fitK*(d.len==='peplum'?1.3:1.02);
+ const col=item.color.hex,stroke=mix(col,-.4);
+ /* sleeves */
+ const sleeve=(side,el)=>{
+  if(d.sleeve==='none')return;
+  const sx=side*so*.96,sy=-sw*.005;
+  let dir={x:side*.45,y:1};if(el){const e=F.toL(el);dir={x:e.x-sx,y:e.y-sy}}
+  const dl=Math.hypot(dir.x,dir.y)||1;dir.x/=dl;dir.y/=dl;const n={x:-dir.y,y:dir.x};
+  const lenK=d.sleeve==='long'?1.02:d.sleeve==='puff'?.5:.42, up=el?Math.hypot(F.toL(el).x-sx,F.toL(el).y-sy):sw*.75;
+  const Ls=up*lenK, w0=sw*(d.sleeve==='puff'?.27:.19), w1=sw*(d.sleeve==='puff'?.3:d.sleeve==='long'?.12:.16);
+  const e={x:sx+dir.x*Ls,y:sy+dir.y*Ls};
+  ctx.beginPath();ctx.moveTo(sx+n.x*w0,sy+n.y*w0);
+  if(d.sleeve==='puff'){const m={x:sx+dir.x*Ls*.5,y:sy+dir.y*Ls*.5};ctx.quadraticCurveTo(m.x+n.x*w0*1.9,m.y+n.y*w0*1.9,e.x+n.x*w1*.6,e.y+n.y*w1*.6);ctx.lineTo(e.x-n.x*w1*.6,e.y-n.y*w1*.6);ctx.quadraticCurveTo(m.x-n.x*w0*1.9,m.y-n.y*w0*1.9,sx-n.x*w0,sy-n.y*w0)}
+  else{ctx.lineTo(e.x+n.x*w1,e.y+n.y*w1);ctx.lineTo(e.x-n.x*w1,e.y-n.y*w1);ctx.lineTo(sx-n.x*w0,sy-n.y*w0)}
+  ctx.closePath();ctx.fillStyle=mix(col,-.1);ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=Math.max(1,sw*.012);ctx.stroke();
+ };
+ sleeve(-1,ea);sleeve(1,eb);
+ /* body */
+ const nw=sw*.17,nd=d.neck==='v'?T*.36:d.neck==='square'?T*.16:sw*.13;
+ ctx.beginPath();ctx.moveTo(-nw,-sw*.1);
+ ctx.quadraticCurveTo(-so*.7,-sw*.1,-so,-sw*.01);
+ ctx.lineTo(-ch,armY);ctx.quadraticCurveTo(-wa*1.02,(armY+waY)/2,-wa,waY);
+ if(dressSkirt){const kn=dressSkirt.kneeY,hw=dressSkirt.half;ctx.quadraticCurveTo(-hipH*1.02,T*.95,-hw,kn);ctx.lineTo(hw,kn);ctx.quadraticCurveTo(hipH*1.02,T*.95,wa,waY)}
+ else if(d.len==='peplum'){ctx.bezierCurveTo(-wa*1.1,waY+T*.1,-hemH,hemY-T*.06,-hemH,hemY);ctx.quadraticCurveTo(0,hemY+T*.06,hemH,hemY);ctx.bezierCurveTo(hemH,hemY-T*.06,wa*1.1,waY+T*.1,wa,waY)}
+ else{ctx.quadraticCurveTo(-hemH*1.01,(waY+hemY)/2,-hemH,hemY);ctx.quadraticCurveTo(0,hemY+T*.025,hemH,hemY);ctx.quadraticCurveTo(hemH*1.01,(waY+hemY)/2,wa,waY)}
+ ctx.quadraticCurveTo(wa*1.02,(armY+waY)/2,ch,armY);ctx.lineTo(so,-sw*.01);ctx.quadraticCurveTo(so*.7,-sw*.1,nw,-sw*.1);
+ if(d.neck==='v'){ctx.lineTo(0,nd)}else if(d.neck==='square'){ctx.lineTo(nw,nd);ctx.lineTo(-nw,nd)}else{ctx.quadraticCurveTo(0,nd*1.2,-nw,-sw*.1)}
+ ctx.closePath();
+ ctx.fillStyle=shade(ctx,col,-ch,ch);ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=Math.max(1,sw*.012);ctx.stroke();
+ /* details */
+ ctx.strokeStyle=mix(col,-.25);ctx.lineWidth=Math.max(1,sw*.008);
+ if(d.open){ctx.beginPath();ctx.moveTo(0,nd);ctx.lineTo(0,hemY);ctx.stroke();for(let i=1;i<5;i++){ctx.beginPath();ctx.arc(sw*.04,nd+(hemY-nd)*i/5,sw*.014,0,7);ctx.fillStyle=stroke;ctx.fill()}}
+ if(item.tags.includes('that-lung')){ctx.fillStyle=mix(col,-.45);ctx.fillRect(-wa*1.02,waY-T*.035,wa*2.04,T*.07)}
+ if(d.len==='peplum'){ctx.beginPath();ctx.moveTo(-wa,waY);ctx.quadraticCurveTo(0,waY+T*.03,wa,waY);ctx.stroke()}
+ ctx.restore();
+}
+function drawBottom(ctx,pts,item,hipHalfPx){
+ const {ls,rs,lh,rh,lk,rk,la,ra}=pts;
+ const a=rh.x<lh.x?rh:lh,b=a===rh?lh:rh;const ka=a===rh?rk:lk,kb=a===rh?lk:rk;const aa=a===rh?ra:la,ab=a===rh?la:ra;
+ const sm={x:(ls.x+rs.x)/2,y:(ls.y+rs.y)/2},hm={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+ const F=frame(a,b,{x:(ka.x+kb.x)/2,y:(ka.y+kb.y)/2});
+ const T=Math.hypot(hm.x-sm.x,hm.y-sm.y);const hw=F.len;const hipH=hipHalfPx||hw*1.0;
+ const col=item.color.hex,stroke=mix(col,-.4),cut=item.draw.cut;
+ const waistY=-T*.16, waistH=hipH*.88;
+ const K=[F.toL(ka),F.toL(kb)],A=[aa?F.toL(aa):null,ab?F.toL(ab):null];
+ ctx.save();ctx.translate(F.o.x,F.o.y);ctx.transform(F.ux,F.uy,F.vx,F.vy,0,0);
+ ctx.lineWidth=Math.max(1,hw*.02);ctx.strokeStyle=stroke;
+ if(cut==='aline'){
+  const hemY=Math.max(K[0].y,K[1].y)*.92,hh=hipH*1.45;
+  ctx.beginPath();ctx.moveTo(-waistH,waistY);ctx.lineTo(waistH,waistY);ctx.quadraticCurveTo(hipH*1.05,0,hh,hemY);ctx.quadraticCurveTo(0,hemY+T*.05,-hh,hemY);ctx.quadraticCurveTo(-hipH*1.05,0,-waistH,waistY);ctx.closePath();
+  ctx.fillStyle=shade(ctx,col,-hh,hh);ctx.fill();ctx.stroke();
+  ctx.strokeStyle=mix(col,-.25);[-.4,0,.4].forEach(k=>{ctx.beginPath();ctx.moveTo(k*waistH,waistY+T*.08);ctx.lineTo(k*hh*1.1,hemY);ctx.stroke()});
+ }else{
+  const W={skinny:[.5,.34,.24],straight:[.56,.48,.44],wide:[.6,.62,.72]}[cut];
+  for(const s of [-1,1]){
+   const k=K[s<0?0:1],an=A[s<0?0:1]||{x:k.x+(k.x-(s*hw*.5))*.1,y:k.y*1.9};
+   const top={x:s*hipH*.5,y:0};
+   const dir1={x:k.x-top.x,y:k.y-top.y},l1=Math.hypot(dir1.x,dir1.y)||1;const n1={x:dir1.y/l1*s,y:-dir1.x/l1*s};
+   const dir2={x:an.x-k.x,y:an.y-k.y},l2=Math.hypot(dir2.x,dir2.y)||1;const n2={x:dir2.y/l2*s,y:-dir2.x/l2*s};
+   const wk=hipH*W[1],wa=hipH*W[2];
+   const outerK={x:k.x+Math.abs(n1.x)*s*wk,y:k.y+n1.y*wk*0},innerK={x:k.x-s*wk,y:k.y};
+   const outerA={x:an.x+s*wa,y:an.y},innerA={x:an.x-s*wa,y:an.y};
+   ctx.beginPath();ctx.moveTo(s*waistH,waistY);
+   ctx.quadraticCurveTo(s*hipH*1.04,T*.05,outerK.x,outerK.y);ctx.lineTo(outerA.x,outerA.y);ctx.lineTo(innerA.x,innerA.y);ctx.lineTo(innerK.x,innerK.y);
+   ctx.lineTo(s*hipH*.05,T*.22);ctx.lineTo(0,waistY);ctx.closePath();
+   ctx.fillStyle=shade(ctx,col,s<0?-hipH*1.3:0,s<0?0:hipH*1.3);ctx.fill();ctx.stroke();
+  }
+ }
+ ctx.fillStyle=mix(col,-.3);ctx.fillRect(-waistH,waistY,waistH*2,T*.05);
+ ctx.restore();
+}
+function getPts(lm,w,h){
+ const g=i=>L(lm,i,w,h);
+ return {ls:g(11),rs:g(12),le:g(13),re:g(14),lh:g(23),rh:g(24),lk:g(25),rk:g(26),la:g(27),ra:g(28)};
+}
+function drawOutfit(ctx,lm,w,h,hipHalf){
+ const pts=getPts(lm,w,h);
+ const byId=id=>CATALOG.find(p=>p.id===id);
+ if(S.arDress){
+  const it=byId(S.arDress);const kneeY=(()=>{const a=pts.rs.x<pts.ls.x?pts.rs:pts.ls,b=a===pts.rs?pts.ls:pts.rs;const hm={x:(pts.lh.x+pts.rh.x)/2,y:(pts.lh.y+pts.rh.y)/2};const F=frame(a,b,hm);const k=F.toL({x:(pts.lk.x+pts.rk.x)/2,y:(pts.lk.y+pts.rk.y)/2});return k.y*.98})();
+  const hh=(hipHalf||Math.hypot(pts.ls.x-pts.rs.x,pts.ls.y-pts.rs.y)*.52)*(it.draw.skirt==='aline'?1.45:1.12);
+  drawTop(ctx,pts,it,hipHalf,{kneeY,half:hh});return;
+ }
+ if(S.arBottom&&pts.lk&&pts.rk&&Math.min(pts.lk.v,pts.rk.v)>.3&&pts.lk.y<h*1.05)drawBottom(ctx,pts,byId(S.arBottom),hipHalf);
+ if(S.arTop)drawTop(ctx,pts,byId(S.arTop),hipHalf);
+}
+/* thumbnails on a canonical pose */
+const CANON=(()=>{const lm=[];for(let i=0;i<33;i++)lm.push({x:.5,y:.5,visibility:1});
+ const set=(i,x,y)=>lm[i]={x,y,visibility:1};
+ set(11,.66,.2);set(12,.34,.2);set(13,.76,.42);set(14,.24,.42);set(23,.6,.55);set(24,.4,.55);set(25,.6,.78);set(26,.4,.78);set(27,.6,.98);set(28,.4,.98);return lm})();
+function thumb(cv,p){
+ const w=cv.width=192,h=cv.height=240;const ctx=cv.getContext('2d');ctx.clearRect(0,0,w,h);
+ const keep={t:S.arTop,b:S.arBottom,d:S.arDress};
+ S.arTop=null;S.arBottom=null;S.arDress=null;
+ if(p.kind==='top')S.arTop=p.id;else if(p.kind==='bottom')S.arBottom=p.id;else S.arDress=p.id;
+ ctx.save();
+ if(p.kind==='bottom'){ctx.translate(w*.5,0);ctx.scale(.9,.9);ctx.translate(-w*.5,-h*.42)}
+ else if(p.kind==='top'){ctx.translate(w*.5,0);ctx.scale(1.5,1.5);ctx.translate(-w*.5,-h*.1)}
+ else{ctx.translate(w*.5,0);ctx.scale(1.08,1.08);ctx.translate(-w*.5,-h*.12)}
+ drawOutfit(ctx,CANON,w,h,w*.17);ctx.restore();
+ S.arTop=keep.t;S.arBottom=keep.b;S.arDress=keep.d;
+}
+
+/* ---------- MediaPipe ---------- */
+const VER='1.2.3';
+const LOCAL=location.protocol!=='file:';
+const CDN=`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}`;
+const MODEL_CDN='https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task';
+let lmk=null,lmkP=null,mode='IMAGE',seg=null;
+const hasGL=(()=>{try{return !!document.createElement('canvas').getContext('webgl2')}catch(e){return false}})();
+const mpErr=e=>hasGL?'Không chạy được MediaPipe: '+(e.message||e):'Khung xem này đang tắt WebGL nên MediaPipe không chạy được ở đây. Phần quiz, FFIT, chấm điểm và size vẫn dùng bình thường; để đo từ ảnh và thử AR bằng camera, hãy mở file demo-goi-y-trang-phuc.html bằng Chrome trên máy.';
+function setStatus(t,err,el='#status'){const s=$(el);s.textContent=t;s.classList.toggle('err',!!err)}
+async function fetchProgress(url,onp){
+ const r=await fetch(url);if(!r.ok)throw new Error('HTTP '+r.status+' '+url);
+ const total=+r.headers.get('content-length')||12.6e6;const rd=r.body.getReader();const parts=[];let got=0;
+ for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onp(got,total)}
+ const out=new Uint8Array(got);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out;
+}
+async function loadModel(){
+ if(lmk)return lmk;if(lmkP)return lmkP;
+ lmkP=(async()=>{
+  const bar=$('#loadbar');bar.hidden=false;
+  setStatus('Đang tải MediaPipe (chỉ lần đầu)…');
+  let vision,base;
+  try{ if(!LOCAL)throw 0; vision=await import('./mp/vision_bundle.mjs'); base=new URL('./mp/wasm',location.href).href; }
+  catch(e){ vision=await import(CDN+'/vision_bundle.mjs'); base=CDN+'/wasm'; }
+  let model;
+  const onp=(g,t)=>{bar.firstElementChild.style.width=Math.min(100,g/t*100)+'%';setStatus(`Đang tải mô hình dáng người: ${(g/1e6).toFixed(1)} / ${(t/1e6).toFixed(1)} MB`)};
+  try{ if(!LOCAL)throw 0; const t=new TextDecoder().decode(await fetchProgress('./mp/pose_landmarker_full.b64.txt',onp)); const bin=atob(t.trim()); model=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++)model[i]=bin.charCodeAt(i); }catch(e){ model=await fetchProgress(MODEL_CDN,onp) }
+  setStatus('Đang khởi động bộ chạy WebAssembly…');
+  const fs=await vision.FilesetResolver.forVisionTasks(base);
+  const mk=delegate=>vision.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetBuffer:model,delegate},runningMode:'IMAGE',numPoses:1,outputSegmentationMasks:delegate==='GPU'});
+  try{if(location.hash==='#cpu'||!hasGL)throw new Error('no webgl2');lmk=await mk('GPU')}catch(e){
+   console.warn('GPU không dùng được, chuyển sang CPU',e);
+   lmk=await mk('CPU');
+   try{ setStatus('Máy không có WebGL: tải thêm mô hình tách nền nhỏ cho CPU…');
+    let sb;
+    if(LOCAL){const t=new TextDecoder().decode(await fetchProgress('./mp/selfie_segmenter.b64.txt',()=>{}));const bin=atob(t.trim());sb=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)sb[i]=bin.charCodeAt(i)}
+    else sb=await fetchProgress('https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite',()=>{});
+    seg=await vision.ImageSegmenter.createFromOptions(fs,{baseOptions:{modelAssetBuffer:sb,delegate:'CPU'},runningMode:'IMAGE',outputConfidenceMasks:true,outputCategoryMask:false});
+   }catch(e2){console.warn('Không tạo được bộ tách nền',e2);seg=null}
+  }
+  bar.hidden=true;mode='IMAGE';return lmk;
+ })();
+ try{return await lmkP}catch(e){lmkP=null;$('#loadbar').hidden=true;throw e}
+}
+async function setMode(m){if(mode!==m){await lmk.setOptions({runningMode:m});mode=m}}
+
+/* ---------- photo analysis ---------- */
+let photoCanvas=null; /* downscaled source */
+function maskWidth(mask,W,H,y,cx){
+ y=Math.round(y);cx=Math.round(cx);if(y<0||y>=H||cx<0||cx>=W)return null;
+ const at=x=>mask[y*W+x]>.5;
+ if(!at(cx)){let f=null;for(let d=1;d<W*.05;d++){if(cx+d<W&&at(cx+d)){f=cx+d;break}if(cx-d>=0&&at(cx-d)){f=cx-d;break}}if(f==null)return null;cx=f}
+ let l=cx,r=cx;while(l>0&&at(l-1))l--;while(r<W-1&&at(r+1))r++;return {l,r,w:r-l+1};
+}
+function ellipseC(w,k){const a=w/2,b=w*k/2;const h=((a-b)/(a+b))**2;return Math.PI*(a+b)*(1+3*h/(10+Math.sqrt(4-3*h)))}
+function analyze(res,W,H,img,ext){
+ const lm=res.landmarks?.[0];if(!lm)return null;
+ const mk=res.segmentationMasks?.[0]||ext;const mask=mk?mk.getAsFloat32Array():null;
+ const g=i=>({x:lm[i].x*W,y:lm[i].y*H,v:lm[i].visibility??1});
+ const ls=g(11),rs=g(12),lh=g(23),rh=g(24);
+ const sy=(ls.y+rs.y)/2,hy=(lh.y+rh.y)/2,T=hy-sy;
+ const cxAt=y=>{const t=(y-sy)/T;return (ls.x+rs.x)/2*(1-t)+(lh.x+rh.x)/2*t};
+ const shLm=Math.hypot(ls.x-rs.x,ls.y-rs.y),hipLm=Math.hypot(lh.x-rh.x,lh.y-rh.y);
+ let waist=null,hip=null,bust=null,warn=[];
+ if(mask){
+  bust=maskWidth(mask,W,H,sy+.3*T,cxAt(sy+.3*T));if(bust)bust.y=sy+.3*T;
+  for(let y=sy+.45*T;y<=sy+.85*T;y+=1){const r=maskWidth(mask,W,H,y,cxAt(y));if(r&&(!waist||r.w<waist.w)){waist=r;waist.y=y}}
+  for(let y=hy-.05*T;y<=hy+.3*T;y+=1){const r=maskWidth(mask,W,H,y,cxAt(y));if(r&&(!hip||r.w>hip.w)){hip=r;hip.y=y}}
+ }
+ if(!waist||!hip){warn.push('Không đọc được mặt nạ cơ thể, dùng khoảng cách điểm mốc thay thế.');}
+ const sh=shLm, wa=waist?waist.w:hipLm*1.2, hi=hip?hip.w:hipLm*1.55;
+ if(hip&&waist&&hip.w>waist.w*1.7)warn.push('Độ rộng hông lớn bất thường, có thể tay đang chạm người. Hãy dang tay ra một chút.');
+ if(Math.abs(ls.y-rs.y)>shLm*.15)warn.push('Vai nghiêng, nên đứng thẳng và nhìn thẳng camera.');
+ /* height in px */
+ let top=null;const nose=g(0);
+ if(mask){const cx=Math.round(nose.x);for(let y=0;y<H;y++){if(mask[y*W+cx]>.5){top=y;break}}}
+ const feet=[29,30,31,32].map(g).filter(p=>p.v>.5&&p.y<H*1.02);
+ const bottom=feet.length?Math.max(...feet.map(p=>p.y)):null;
+ const hpx=top!=null&&bottom!=null?bottom-top:null;
+ /* skin */
+ const skin=sampleSkin(img,lm,W,H);
+ const m={sh,wa,hi,shLm,hipLm,T,sy,hy,waist,hip,bust,top,bottom,hpx,warn,lm,W,H,mask:!!mask};
+ mk&&mk.close&&mk.close();
+ return {metrics:m,skin};
+}
+function recomputePhotoCm(){
+ const m=S.photo?.metrics;if(!m)return;const H=num('#mH');
+ if(m.hpx&&H){const k=H/m.hpx;m.cmPerPx=k;
+  m.circ={N:m.bust?ellipseC(m.bust.w*k,.75):null,E:ellipseC(m.wa*k,.75),M:ellipseC(m.hi*k,.72)};
+ }else{m.cmPerPx=null;m.circ=null}
+}
+function sampleSkin(img,lm,W,H){
+ const ctx=img.getContext('2d',{willReadFrequently:true});
+ const g=i=>({x:lm[i].x*W,y:lm[i].y*H});
+ const eL=g(2),eR=g(5),mL=g(9),mR=g(10),eyeD=Math.hypot(eL.x-eR.x,eL.y-eR.y);
+ if(eyeD<6)return null;
+ const sz=Math.max(3,Math.round(eyeD*.28));
+ const cheek=(e,m)=>({x:e.x+(m.x-e.x)*.55+(e.x-(eL.x+eR.x)/2)*.25,y:e.y+(m.y-e.y)*.55});
+ const pts=[cheek(eL,mL),cheek(eR,mR)];const px=[];
+ for(const c of pts){const x0=Math.round(c.x-sz/2),y0=Math.round(c.y-sz/2);if(x0<0||y0<0||x0+sz>W||y0+sz>H)continue;
+  const d=ctx.getImageData(x0,y0,sz,sz).data;for(let i=0;i<d.length;i+=4)px.push([d[i],d[i+1],d[i+2]])}
+ if(px.length<9)return null;
+ const lum=p=>.299*p[0]+.587*p[1]+.114*p[2];px.sort((a,b)=>lum(a)-lum(b));
+ const core=px.slice(Math.floor(px.length*.2),Math.ceil(px.length*.8));
+ const avg=[0,1,2].map(j=>core.reduce((a,p)=>a+p[j],0)/core.length);
+ const lab=rgb2lab(avg),it=ita(lab),mk=nearestMonk(lab);
+ return {rgb:avg.map(Math.round),lab,ita:it,cat:itaCat(it),monk:mk.i,dE:mk.d,patches:pts.map(c=>({x:c.x-sz/2,y:c.y-sz/2,s:sz}))};
+}
+function drawAnalysis(){
+ const cv=$('#cv');if(!photoCanvas||!S.photo)return;
+ const m=S.photo.metrics;cv.width=photoCanvas.width;cv.height=photoCanvas.height;const ctx=cv.getContext('2d');
+ ctx.drawImage(photoCanvas,0,0);
+ const W=cv.width,lw=Math.max(2,W/300);
+ const lm=m.lm,g=i=>({x:lm[i].x*W,y:lm[i].y*cv.height});
+ ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=lw;
+ [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]].forEach(([a,b])=>{const p=g(a),q=g(b);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke()});
+ ctx.fillStyle='#fff';for(let i=0;i<33;i++){const p=g(i);ctx.beginPath();ctx.arc(p.x,p.y,lw*1.4,0,7);ctx.fill()}
+ const fs=Math.max(12,W/45);ctx.font=`600 ${fs}px "Be Vietnam Pro",sans-serif`;
+ const line=(x1,x2,y,c,t)=>{ctx.strokeStyle=c;ctx.lineWidth=lw*1.6;ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);ctx.stroke();ctx.fillStyle=c;const tw=ctx.measureText(t).width;ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(x2+6,y-fs*.8,tw+8,fs*1.2);ctx.fillStyle='#fff';ctx.fillText(t,x2+10,y+fs*.25)};
+ const ls=g(11),rs=g(12);
+ line(Math.min(ls.x,rs.x),Math.max(ls.x,rs.x),(ls.y+rs.y)/2,'#f0755f',`Vai ${Math.round(m.sh)} px`);
+ if(m.waist)line(m.waist.l,m.waist.r,m.waist.y,'#6fc2b6',`Eo ${m.waist.w} px`);
+ if(m.hip)line(m.hip.l,m.hip.r,m.hip.y,'#e3bb57',`Hông ${m.hip.w} px`);
+ if(m.top!=null&&m.bottom!=null){ctx.strokeStyle='rgba(255,255,255,.7)';ctx.setLineDash([lw*3,lw*3]);const x=W*.04;ctx.beginPath();ctx.moveTo(x,m.top);ctx.lineTo(x,m.bottom);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(x+4,(m.top+m.bottom)/2-fs,ctx.measureText('Cao 0000 px').width+8,fs*1.3);ctx.fillStyle='#fff';ctx.fillText(`Cao ${Math.round(m.hpx)} px`,x+8,(m.top+m.bottom)/2)}
+ const sk=S.photo.skin;if(sk){ctx.strokeStyle='#fff';ctx.lineWidth=lw;sk.patches.forEach(p=>ctx.strokeRect(p.x,p.y,p.s,p.s))}
+ cv.hidden=false;$('#ph').hidden=true;
+}
+
+async function handleImage(src){
+ try{
+  const det=await loadModel();await setMode('IMAGE');
+  const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
+  const sc=Math.min(1,900/Math.max(im.naturalWidth,im.naturalHeight));
+  const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*sc);c.height=Math.round(im.naturalHeight*sc);
+  c.getContext('2d',{willReadFrequently:true}).drawImage(im,0,0,c.width,c.height);
+  setStatus('Đang dò 33 điểm mốc…');
+  const res=det.detect(c);
+  let ext=null;
+  if(!res.segmentationMasks?.length&&seg){try{const sr=seg.segment(c);const cm=sr.confidenceMasks;ext=cm[cm.length-1];window.__segN=cm.length}catch(e){console.warn(e)}}
+  const a=analyze(res,c.width,c.height,c,ext);
+  if(!a){setStatus('Không thấy người trong ảnh. Thử ảnh khác, đứng thẳng, đủ sáng.',true);return}
+  photoCanvas=c;S.photo=a;recomputePhotoCm();
+  if(a.skin){S.monkAuto=a.skin.monk;S.monk=null}
+  setStatus('Đã phân tích ảnh. Kết quả ở mục 3 và 4.'+(a.metrics.warn.length?' '+a.metrics.warn.join(' '):''),a.metrics.warn.length>0);
+  drawAnalysis();render();drawARPhoto();
+ }catch(e){console.error(e);setStatus(mpErr(e),true)}
+}
+$('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f);handleImage(u)});
+
+/* ---------- camera ---------- */
+let stream=null,raf=0,lastT=-1,hipSm=null;
+async function startCam(statusEl){
+ try{
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error('no-api');
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:960},height:{ideal:720}},audio:false});
+ }catch(e){
+  setStatus('Trang đang mở trong khung xem của Claude nên trình duyệt chặn camera. Hãy dùng "Tải ảnh lên", hoặc mở bản HTML tải về (demo-goi-y-trang-phuc.html) trong Chrome để dùng camera trực tiếp.',true,statusEl);return false}
+ const v=$('#vid');v.srcObject=stream;await v.play();return true;
+}
+function stopCam(){cancelAnimationFrame(raf);stream?.getTracks().forEach(t=>t.stop());stream=null;$('#arStop').hidden=true;$('#arCam').hidden=false;$('#arCv').classList.remove('mirror');drawARPhoto()}
+async function arLive(){
+ setStatus('Đang bật camera…',false,'#arStatus');
+ try{await loadModel()}catch(e){setStatus(mpErr(e),true,'#arStatus');return}
+ if(!(await startCam('#arStatus')))return;
+ await setMode('VIDEO');
+ $('#arStop').hidden=false;$('#arCam').hidden=true;
+ const v=$('#vid'),cv=$('#arCv');cv.hidden=false;$('#arPh').hidden=true;cv.classList.add('mirror');
+ setStatus('Đứng lùi lại để thấy từ vai đến gối. Bấm "Thử AR" ở sản phẩm để đổi đồ.',false,'#arStatus');
+ const loop=()=>{
+  if(!stream)return;
+  if(v.videoWidth&&v.currentTime!==lastT){
+   lastT=v.currentTime;cv.width=v.videoWidth;cv.height=v.videoHeight;const ctx=cv.getContext('2d');ctx.drawImage(v,0,0);
+   const t=performance.now();const res=lmk.detectForVideo(v,t);const lm=res.landmarks?.[0];
+   if(lm){
+    const mk=res.segmentationMasks?.[0];
+    if(mk){const mask=mk.getAsFloat32Array();const W=cv.width,H=cv.height;const hy=(lm[23].y+lm[24].y)/2*H,cx=(lm[23].x+lm[24].x)/2*W;const r=maskWidth(mask,W,H,hy+.05*H,cx);if(r)hipSm=hipSm?hipSm*.8+r.w/2*.2:r.w/2;mk.close&&mk.close()}
+    drawOutfit(ctx,lm,cv.width,cv.height,hipSm);
+   }
+  }
+  raf=requestAnimationFrame(loop);
+ };
+ loop();
+}
+$('#arCam').addEventListener('click',arLive);$('#arStop').addEventListener('click',stopCam);
+$('#camBtn').addEventListener('click',async()=>{
+ try{await loadModel()}catch(e){setStatus(mpErr(e),true);return}
+ if(!(await startCam('#status')))return;
+ const v=$('#vid');await new Promise(r=>setTimeout(r,1200));
+ const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
+ stream.getTracks().forEach(t=>t.stop());stream=null;
+ handleImage(c.toDataURL('image/jpeg',.92));
+});
+function drawARPhoto(){
+ if(stream)return;const cv=$('#arCv');
+ if(!photoCanvas||!S.photo){
+  cv.width=480;cv.height=640;const c=cv.getContext('2d');c.fillStyle='#efe4df';c.fillRect(0,0,480,640);
+  const lm=CANON.map(p=>({x:p.x,y:p.y*.86+.1,visibility:1}));const g=i=>({x:lm[i].x*480,y:lm[i].y*640});
+  c.fillStyle='rgba(120,100,100,.35)';c.strokeStyle='rgba(120,100,100,.35)';c.lineCap='round';
+  c.beginPath();c.arc(240,g(11).y-70,38,0,7);c.fill();c.lineWidth=40;
+  [[11,13],[12,14],[23,25],[24,26],[25,27],[26,28]].forEach(([a,b])=>{const p=g(a),q=g(b);c.beginPath();c.moveTo(p.x,p.y);c.lineTo(q.x,q.y);c.stroke()});
+  c.beginPath();const A=g(12),B=g(11),C=g(23),D=g(24);c.moveTo(A.x,A.y);c.lineTo(B.x,B.y);c.lineTo(C.x,C.y);c.lineTo(D.x,D.y);c.closePath();c.fill();
+  drawOutfit(c,lm,480,640,480*.12);
+  c.fillStyle='rgba(0,0,0,.55)';c.font='600 14px "Be Vietnam Pro",sans-serif';c.fillText('Ma-nơ-canh mẫu: tải ảnh hoặc bật camera để thử trên người',14,628);
+  cv.hidden=false;$('#arPh').hidden=true;return}
+ cv.width=photoCanvas.width;cv.height=photoCanvas.height;const ctx=cv.getContext('2d');ctx.drawImage(photoCanvas,0,0);
+ const m=S.photo.metrics;drawOutfit(ctx,m.lm,cv.width,cv.height,m.hi/2);cv.hidden=false;$('#arPh').hidden=true;
+}
+
+/* ---------- render ---------- */
+function render(){
+ const m=meas(),shape=curShape(),ff=ffit(m),ps=photoShape(S.photo?.metrics);
+ /* verdict */
+ const sh=SHAPES[shape.g];
+ $('#verdict').innerHTML=`<div class="verdict"><span>Dáng dùng để gợi ý:</span><b>${sh.name}</b><span class="note">nguồn: ${shape.src}</span></div>
+  <div class="note">Ưu tiên: ${sh.prio.map(t=>TAG[t]).join(', ')}. Hạ điểm: ${sh.avoid.map(t=>TAG[t]).join(', ')}.</div>`;
+ /* photo table */
+ const pm=S.photo?.metrics;
+ if(pm){
+  const k=pm.cmPerPx;
+  const cm=v=>k?f2(v*k,1)+' cm':'–';
+  $('#photoTbl').innerHTML=`<div class="scroll"><table><thead><tr><th>Đại lượng</th><th>Cách đo</th><th class="num">px</th><th class="num">cm (quy đổi)</th></tr></thead><tbody>
+   <tr><td>Vai</td><td>Khoảng cách điểm mốc 11–12</td><td class="num">${f2(pm.sh,0)}</td><td class="num">${cm(pm.sh)}</td></tr>
+   <tr><td>Eo</td><td>Chỗ hẹp nhất của mặt nạ cơ thể, từ 45% đến 85% đoạn vai→hông</td><td class="num">${f2(pm.wa,0)}</td><td class="num">${cm(pm.wa)}</td></tr>
+   <tr><td>Hông</td><td>Chỗ rộng nhất của mặt nạ quanh điểm mốc 23–24 (khớp háng nằm trong người nên không đo trực tiếp)</td><td class="num">${f2(pm.hi,0)}</td><td class="num">${cm(pm.hi)}</td></tr>
+   <tr><td class="no">Hông theo điểm mốc</td><td class="no">Khoảng cách 23–24, chỉ để so</td><td class="num no">${f2(pm.hipLm,0)}</td><td class="num no">${cm(pm.hipLm)}</td></tr>
+   <tr><td>Chiều cao trong ảnh</td><td>Đỉnh đầu (mặt nạ) đến gót/mũi chân (29–32)</td><td class="num">${pm.hpx?f2(pm.hpx,0):'không thấy chân'}</td><td class="num">${k?`1 px = ${f2(k,3)} cm`:'–'}</td></tr>
+  </tbody></table></div>
+  ${ps?`<div class="formula">Tỉ lệ: hông/vai = ${f2(ps.r,3)} · eo/TB(vai,hông) = ${f2(ps.wAvg)} · eo/max = ${f2(ps.wMax)}</div>
+  <ol style="margin:6px 0;padding-left:20px;font-size:14px">${ps.steps.map(s=>`<li class="${s===ps.hit?'ok':'no'}">${s.t} ${s===ps.hit?'→ <b>'+SHAPES[s.g].name+'</b>':s.ok?'(đúng)':'(sai)'}</li>`).join('')}</ol>`:''}
+  ${pm.circ?`<div class="note">Ảnh chỉ cho độ rộng, không cho vòng. Nếu bạn không nhập số đo, demo ước lượng thô vòng = chu vi elip (độ sâu/độ rộng giả định 0,75 ngực và eo, 0,72 mông): ngực ≈ ${f2(pm.circ.N,0)}, eo ≈ ${f2(pm.circ.E,0)}, mông ≈ ${f2(pm.circ.M,0)} cm. Độ tin cậy thấp (hệ số 0,6).</div>`:'<div class="note">Cần thấy cả bàn chân và nhập chiều cao để quy đổi px sang cm.</div>'}`;
+ }
+ /* FFIT */
+ if(ff){
+  $('#ffitTbl').innerHTML=`<table><thead><tr><th>Dáng FFIT</th><th>Điều kiện</th><th>Giá trị</th><th>Kết quả</th></tr></thead><tbody>${ff.rows.map(r=>r.conds.map((c,i)=>`<tr${r===ff.hit?' style="background:var(--blush)"':''}>${i===0?`<td rowspan="${r.conds.length}"><b>${r.name}</b>${r===ff.hit?'<br><span class="ok">← chọn</span>':''}</td>`:''}<td>${c.t}</td><td>${c.v}</td><td class="${c.ok?'ok':'no'}">${c.ok===null?'thiếu dữ liệu':c.ok?'đúng':'sai'}</td></tr>`).join('')).join('')}</tbody></table>
+  <div class="note" style="margin-top:6px">N = ${m.N}, E = ${m.E}, M = ${m.M}${m.HH?`, mông cao = ${m.HH}`:''} cm. ${ff.hit?`Kết quả: <b>${ff.hit.name}</b> → nhóm ${SHAPES[ff.hit.group].name}.`:'Không khớp nhóm nào.'}</div>`;
+ }else $('#ffitTbl').innerHTML='<div class="note">Nhập đủ vòng ngực, eo, mông để chạy FFIT.</div>';
+ /* skin */
+ renderSkin();
+ /* weights */
+ const W=weights();
+ $('#wPv').textContent=f2(W.a);$('#wDv').textContent=f2(W.b);$('#wSv').textContent=f2(W.c);
+ $('#fx').innerHTML=`Điểm = ${f2(W.a)} × Sở thích + ${f2(W.b)} × Hợp dáng + ${f2(W.c)} × Size${Math.abs(W.s-1)>.001?` <span class="note">(chia cho tổng ${f2(W.s)} để về thang 0–1)</span>`:''} <span class="note">· trọng số giả định, sẽ chỉnh bằng A/B test</span>`;
+ /* products */
+ const kind=$('#kind').value;
+ const items=CATALOG.filter(p=>kind==='all'||p.kind===kind).map(p=>{const r=scoreItem(p,shape.g);r.total=(W.a*r.pref+W.b*r.fitF+W.c*r.sz.conf)/W.s;return r});
+ const ins=items.filter(r=>r.inStock).sort((a,b)=>b.total-a.total),outs=items.filter(r=>!r.inStock);
+ $('#prods').innerHTML=[...ins,...outs].map((r,i)=>{
+  const p=r.p,seg=(v,c)=>`<i style="width:${(v*100).toFixed(1)}%;background:${c}"></i>`;
+  return `<article class="prod${i===0&&r.inStock?' top1':''}${r.inStock?'':' out'}">
+  <canvas data-id="${p.id}" width="192" height="240" aria-label="${p.name}"></canvas>
+  <div>
+   <div class="hd"><div><h3>${p.name}</h3><div class="note">${p.color.name} · ${STYLES[p.style]} · form ${({om:'ôm',vua:'vừa',rong:'rộng'})[p.fit]} · ${p.price.toLocaleString('vi-VN')} đ</div></div>
+   <div class="sc">${r.inStock?f2(r.total):'đã lọc'}</div></div>
+   ${r.inStock?`<div class="stack">${seg(W.a*r.pref/W.s,'var(--acc)')}${seg(W.b*r.fitF/W.s,'var(--acc2)')}${seg(W.c*r.sz.conf/W.s,'var(--c3)')}</div>
+   <div class="brk">Sở thích ${f2(r.pref)} (màu ${f2(r.cm,1)}, kiểu ${f2(r.st,1)}, tông da ${f2(r.tone)}) · Hợp dáng ${f2(r.fitF)} (${r.fitWhy} ${f2(r.fit,1)}${r.adjSum?` ${r.adjSum>0?'+':'−'} ${f2(Math.abs(r.adjSum))} che/khoe`:''}) · Size ${f2(r.sz.conf)}</div>`
+   :`<div class="brk">Bước 1, lọc: hết size ${r.sz.best} (còn ${p.sizes.join(', ')}).</div>`}
+   <ul class="why">${r.why.map(t=>`<li>${t}</li>`).join('')}${r.warn.map(t=>`<li class="warn">${t}</li>`).join('')}</ul>
+   <div class="acts"><button data-size="${p.id}" aria-pressed="${S.sizeFor===p.id}">Xem size</button><button data-ar="${p.id}" aria-pressed="${[S.arTop,S.arBottom,S.arDress].includes(p.id)}">Thử AR</button>${p.tags.map(t=>`<span class="tag">${TAG[t]}</span>`).join('')}</div>
+  </div></article>`}).join('');
+ $('#prods').querySelectorAll('canvas').forEach(c=>thumb(c,CATALOG.find(p=>p.id===+c.dataset.id)));
+ renderSize();renderARPick();
+}
+function renderSkin(){
+ const sk=S.photo?.skin;const cur=S.monk??S.monkAuto??3;
+ $('#skinOut').innerHTML=sk?`<div class="skinrow"><div class="patch" style="background:rgb(${sk.rgb})"></div><div>
+  <table><tbody><tr><td>RGB trung bình 2 vùng má</td><td class="num">${sk.rgb.join(', ')}</td></tr>
+  <tr><td>CIELAB (L*, a*, b*)</td><td class="num">${sk.lab.map(v=>f2(v,1)).join(', ')}</td></tr>
+  <tr><td>ITA = arctan((L* − 50) / b*) × 180/π</td><td class="num">${f2(sk.ita,1)}° → ${sk.cat}</td></tr>
+  <tr><td>Tông Monk gần nhất (ΔE)</td><td class="num">Monk ${sk.monk+1} (ΔE ${f2(sk.dE,1)})</td></tr></tbody></table></div></div>
+  <div class="note">Nhóm ITA (Chardon): rất sáng &gt; 55°, sáng 41–55°, trung bình 28–41°, ngăm 10–28°, nâu −30–10°, tối ≤ −30°.</div>`
+  :`<div class="note">Chưa có ảnh nên đang dùng tông chọn tay. Bấm một ô để chọn.</div>`;
+ $('#monk').innerHTML=MONK.map((h,i)=>`<button class="sw" data-i="${i}" style="background:${h};color:${i>4?'#fff':'#333'}" aria-pressed="${i===cur}" aria-label="Monk ${i+1}">${i+1}</button>`).join('');
+ const note=S.monk!=null&&S.monkAuto!=null&&S.monk!==S.monkAuto?`<div class="note">Bạn đã chọn lại Monk ${S.monk+1} thay cho Monk ${S.monkAuto+1} máy đo.</div>`:'';
+ $('#monk').insertAdjacentHTML('afterend','');$('#skinOut').insertAdjacentHTML('beforeend',note);
+}
+$('#monk').addEventListener('click',e=>{const b=e.target.closest('.sw');if(!b)return;S.monk=+b.dataset.i;render()});
+function renderSize(){
+ const p=CATALOG.find(x=>x.id===S.sizeFor);const a=sizeAdvice(p.kind,p.fit);
+ const dims=a.keys;
+ const D=a.D;
+ const head=`<h3>${p.name} <span class="note">(${({top:'áo',bottom:'quần/váy',dress:'đầm'})[p.kind]}, form ${({om:'ôm',vua:'vừa',rong:'rộng'})[p.fit]})</span></h3>`;
+ if(!a.best){$('#sizeOut').innerHTML=head+`<p class="note">${a.note}</p>`;return}
+ const avail=p.sizes.includes(a.best);
+ $('#sizeOut').innerHTML=head+`
+  <div class="row" style="gap:18px;margin:10px 0"><div><div class="note">Size khuyên dùng</div><div class="big">${a.best}</div></div>
+  <div style="flex:1;min-width:200px"><div class="note">Độ chắc chắn</div><div class="conf"><div class="m"><i style="width:${a.conf*100}%"></i></div><b>${f2(a.conf)}</b></div>
+  <div class="note">= điểm khớp ${f2(a.raw)} × hệ số nguồn số đo ${f2(a.srcF)}${a.missing.length?` × 0,85 (thiếu ${a.missing.map(k=>DIMN[k].toLowerCase()).join(', ')})`:''}</div></div></div>
+  ${a.note?`<p>${a.note}</p>`:''}${avail?'':`<p class="ok" style="color:var(--acc)">Sản phẩm này hết size ${a.best}, nên bị lọc khỏi gợi ý.</p>`}
+  <div class="scroll"><table><thead><tr><th>Size</th>${dims.map(k=>`<th class="num">${DIMN[k]} (tâm ±2)</th>`).join('')}<th class="num">Điểm khớp</th><th>Còn hàng</th></tr></thead><tbody>
+  ${a.rows.map(r=>`<tr><td><b>${r.s}</b></td>${dims.map(k=>`<td class="num${r.s===a.best?' hit':''}">${CHART[r.s][k]}${r.per[k]!=null?` <span class="note">(${f2(r.per[k])})</span>`:''}</td>`).join('')}<td class="num${r.s===a.best?' hit':''}">${f2(r.sc)}</td><td>${p.sizes.includes(r.s)?'có':'<span class="no">hết</span>'}</td></tr>`).join('')}
+  </tbody></table></div>
+  <div class="note" style="margin-top:8px">Số đo của bạn: ${dims.map(k=>`${DIMN[k]} ${D[k]?f2(D[k].v,0)+' cm ('+D[k].src+')':'chưa có'}`).join(' · ')}. Trọng số chiều: ${dims.map(k=>DIMN[k]+' '+f2(DIMW[p.kind][k],1)).join(', ')}. Điểm từng chiều = 1 tại tâm, 0,5 khi lệch 2 cm, giảm tiếp 0,125 mỗi cm.</div>`;
+}
+function renderARPick(){
+ const n=id=>CATALOG.find(p=>p.id===id)?.name;
+ $('#arPick').textContent=S.arDress?`Đang thử: ${n(S.arDress)}`:`Đang thử: ${[S.arTop&&n(S.arTop),S.arBottom&&n(S.arBottom)].filter(Boolean).join(' + ')||'chưa chọn'}`;
+}
+$('#prods').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.size){S.sizeFor=+b.dataset.size;render();$('#size').scrollIntoView({behavior:'smooth',block:'start'})}
+ if(b.dataset.ar){const p=CATALOG.find(x=>x.id===+b.dataset.ar);
+  if(p.kind==='dress'){S.arDress=S.arDress===p.id?null:p.id}
+  else{S.arDress=null;if(p.kind==='top')S.arTop=S.arTop===p.id?null:p.id;else S.arBottom=S.arBottom===p.id?null:p.id}
+  render();drawARPhoto();if(photoCanvas||stream)$('#ar').scrollIntoView({behavior:'smooth',block:'start'})}
+});
+['#wP','#wD','#wS','#kind'].forEach(id=>$(id).addEventListener('input',render));
+$('#ovShape').innerHTML='<option value="">Tự động</option>'+Object.entries(SHAPES).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('');
+$('#ovShape').addEventListener('change',e=>{S.override=e.target.value;render()});
+render();drawARPhoto();
+window.__demo={S,handleImage,render};
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GuFit · Thử áo thun 3D (may bằng Blender)</title>
+<style>
+:root{--acc:#c8402c;--acc2:#2f6f68;--line:#e6d6d0;--ink:#1f1719;--mut:#6d5f62}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 "Segoe UI","Be Vietnam Pro",system-ui,sans-serif;background:#fbf6f3;color:var(--ink)}
+header{background:#2a1d21;color:#f6ece8;padding:10px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header b{font-size:20px}header b span{color:#f0755f}
+header a{color:#f6ece8}
+.banner{background:var(--acc);color:#fff;text-align:center;padding:6px;font-size:14px}
+main{max-width:1180px;margin:0 auto;padding:18px;display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:18px}
+@media (max-width:860px){main{grid-template-columns:1fr}}
+.stage{position:relative;background:#111;border-radius:14px;overflow:hidden;aspect-ratio:4/3;max-height:78vh;margin:0 auto}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.pill{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(0,0,0,.62);color:#fff;padding:6px 14px;border-radius:999px;font-size:14px;white-space:nowrap}
+.fps{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.55);color:#fff;font-size:13px;padding:3px 8px;border-radius:6px}
+.side{display:flex;flex-direction:column;gap:14px}
+.box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}
+.box h3{margin:0 0 8px;font-size:16px}
+button,.file{font:inherit;cursor:pointer;border-radius:999px;border:1px solid var(--line);background:#fff;padding:6px 12px;color:var(--ink)}
+button[aria-pressed=true]{background:var(--acc2);color:#fff;border-color:var(--acc2)}
+.btn{background:var(--acc);color:#fff;border-color:var(--acc);padding:10px 16px;font-weight:600;width:100%}
+.file{display:block;text-align:center;margin-top:8px}
+.file input{display:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sw{width:30px;height:30px;padding:0;border:2px solid var(--line)}
+.sw[aria-pressed=true]{outline:2px solid var(--acc);outline-offset:2px;background-clip:padding-box}
+.note{color:var(--mut);font-size:13px}
+.price{font-size:18px;font-weight:700;color:var(--acc)}
+</style>
+</head>
+<body>
+<header><b>Gu<span>Fit</span></b><span>Áo thun 3D may bằng Blender, mặc lên người như thật</span><a href="index.html" style="margin-left:auto">← Về trang chính</a></header>
+<div class="banner">Áo là mô hình 3D thật (không phải ảnh 2D dán lên): có thân trước, thân sau, tay áo, độ dày vải và nếp nhăn. Ảnh xử lý ngay trên máy, không gửi đi đâu.</div>
+<main>
+  <div>
+    <div class="stage" id="stage">
+      <canvas id="cVideo"></canvas>
+      <canvas id="c3d"></canvas>
+      <canvas id="cTop"></canvas>
+      <div class="fps" id="fps">– hình/giây</div>
+      <div class="pill" id="status">Đang tải áo 3D…</div>
+    </div>
+    <p class="note">Mẹo: đứng cách camera 1–2 m, thấy từ đầu tới hông. Thử xoay người nghiêng, giơ tay, khoanh tay trước ngực: tay áo xoay theo bắp tay, cẳng tay thật nằm trước áo.</p>
+  </div>
+  <div class="side">
+    <div class="box">
+      <button class="btn" id="camBtn">Bật camera</button>
+      <label class="file">Hoặc thử bằng ảnh có sẵn<input type="file" id="photoIn" accept="image/*"></label>
+    </div>
+    <div class="box">
+      <h3>Áo thun oversize</h3>
+      <div class="price">349.000 ₫</div>
+      <h3 style="margin-top:10px">Màu: <span id="colorName" style="font-weight:400"></span></h3>
+      <div class="row" id="colors"></div>
+      <h3 style="margin-top:12px">Size</h3>
+      <div class="row" id="sizes"></div>
+    </div>
+    <div class="box">
+      <h3>Hiệu ứng</h3>
+      <div class="row">
+        <button id="tLight" aria-pressed="true">Ánh sáng theo phòng</button>
+        <button id="tHands" aria-pressed="true">Tay thật che áo</button>
+        <button id="tSway" aria-pressed="true">Vải lay theo người</button>
+        <button id="tBones" aria-pressed="false">Hiện khung xương</button>
+      </div>
+    </div>
+    <div class="box note">
+      <b>Cách làm:</b> (1) Trong Blender (miễn phí) dựng ma-nơ-canh và khối áo (thân rộng, vai rớt, tay lửng), cắt cổ tròn, gấu, cửa tay, rồi cho <b>mô phỏng vải</b> chạy: áo rơi xuống, vắt lên vai, rủ và nhăn theo người. (2) Gắn <b>khung xương</b> (hông, ngực, 2 bắp tay), nướng bóng đổ, bo cổ và đường may vào ảnh phủ, cho vải dày 3 mm, xuất file <code>img/3d/ao-7-3d.glb</code>. Script: <code>tools/may-ao-thun-3d.py</code>.
+      (3) Trên trang này MediaPipe dò 33 điểm cơ thể kèm độ sâu; khung xương của áo xoay theo vai, hông, bắp tay nên áo uốn theo người, xoay nghiêng vẫn thấy hông và lưng áo.
+      <br><br><b>Giới hạn:</b> độ sâu từ webcam chỉ ước lượng, xoay quá 45° hoặc quay lưng sẽ lệch; nếp nhăn được may sẵn, chưa tính lại theo từng cử động.
+    </div>
+  </div>
+</main>
+<script type="module" src="js/thu-ao-3d.js"></script>
+</body>
+</html>

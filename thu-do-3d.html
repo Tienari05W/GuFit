@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[XEM THỬ 3D] GuFit · Thử đồ 3D</title>
+<style>
+:root{--acc:#c8402c;--acc2:#2f6f68;--line:#e6d6d0;--ink:#1f1719;--mut:#6d5f62}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 "Segoe UI","Be Vietnam Pro",system-ui,sans-serif;background:#fbf6f3;color:var(--ink)}
+header{background:#2a1d21;color:#f6ece8;padding:10px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header b{font-size:20px}header b span{color:#f0755f}
+.banner{background:var(--acc);color:#fff;text-align:center;padding:6px;font-size:14px}
+main{max-width:1100px;margin:0 auto;padding:18px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px}
+@media (max-width:860px){main{grid-template-columns:1fr}}
+.stage{position:relative;background:#111;border-radius:14px;overflow:hidden;aspect-ratio:4/3}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.pill{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(0,0,0,.62);color:#fff;padding:6px 14px;border-radius:999px;font-size:14px;white-space:nowrap}
+.fps{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.55);color:#fff;font-size:13px;padding:3px 8px;border-radius:6px}
+.side{display:flex;flex-direction:column;gap:14px}
+.box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}
+.box h3{margin:0 0 8px;font-size:16px}
+button{font:inherit;cursor:pointer;border-radius:999px;border:1px solid var(--line);background:#fff;padding:6px 12px;color:var(--ink)}
+button[aria-pressed=true]{background:var(--acc2);color:#fff;border-color:var(--acc2)}
+.btn{background:var(--acc);color:#fff;border-color:var(--acc);padding:10px 16px;font-weight:600;width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sw{width:30px;height:30px;padding:0;border:2px solid var(--line)}
+.sw[aria-pressed=true]{outline:2px solid var(--acc);outline-offset:2px;background-clip:padding-box}
+.note{color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<header><b>Gu<span>Fit</span></b><span>Thử đồ 3D (bản xem thử)</span><a href="index.html" style="color:#f6ece8;margin-left:auto">← Về trang chính</a></header>
+<div class="banner">BẢN XEM THỬ 3D: áo được dựng thành mô hình 3D và mặc lên khung người lấy từ webcam. Ảnh xử lý ngay trên máy, không gửi đi đâu.</div>
+<main>
+  <div>
+    <div class="stage" id="stage">
+      <canvas id="cVideo"></canvas>
+      <canvas id="c3d"></canvas>
+      <canvas id="cTop"></canvas>
+      <div class="fps" id="fps">– hình/giây</div>
+      <div class="pill" id="status">Bấm "Bật camera" để bắt đầu</div>
+    </div>
+    <p class="note">Mẹo: đứng hoặc ngồi cách camera 1–2 m, thấy từ đầu tới hông. Thử xoay người nghiêng sang trái phải, giơ tay, lắc người để xem áo xoay và lay theo.</p>
+  </div>
+  <div class="side">
+    <div class="box">
+      <button class="btn" id="camBtn">Bật camera</button>
+    </div>
+    <div class="box">
+      <h3>Món đồ</h3>
+      <div class="row" id="items"></div>
+      <h3 style="margin-top:12px">Màu</h3>
+      <div class="row" id="colors"></div>
+    </div>
+    <div class="box">
+      <h3>Hiệu ứng</h3>
+      <div class="row">
+        <button id="tCloth" aria-pressed="true">Vải lay động</button>
+        <button id="tLight" aria-pressed="true">Ánh sáng 3D</button>
+        <button id="tBg" aria-pressed="false">Làm mờ nền</button>
+        <button id="tBones" aria-pressed="false">Hiện khung xương</button>
+      </div>
+    </div>
+    <div class="box note">
+      <b>Cách hoạt động:</b> MediaPipe dò 33 điểm cơ thể kèm độ sâu. Áo được dựng thành các ống 3D: thân áo bám vai và hông (xoay theo hướng người), tay áo bám vai, khuỷu, cổ tay. Gấu áo và tay áo có lò xo mô phỏng nên lay nhẹ khi bạn di chuyển. Ảnh áo được dán lên mô hình làm bề mặt vải.
+      <br><br><b>Giới hạn:</b> mô hình áo dựng tự động từ 1 ảnh mặt trước, nên mặt lưng dùng lại ảnh mặt trước; không có nếp vải thật; độ sâu từ webcam thường chỉ ước lượng nên xoay quá 45° sẽ kém chính xác.
+    </div>
+  </div>
+</main>
+<script type="module" src="js/thu-do-3d.js"></script>
+</body>
+</html>

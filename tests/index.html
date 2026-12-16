@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Kiểm thử logic — demo gợi ý trang phục</title>
+<style>
+body{font:15px/1.5 "Segoe UI",system-ui,sans-serif;margin:24px;max-width:960px;color:#1f1719;background:#fbf6f3}
+h1{font-size:24px;margin:0 0 6px}
+#summary{font-size:20px;font-weight:700;margin:12px 0;padding:12px 16px;border-radius:10px}
+.pass{background:#dcefeb;color:#1f5a53}.fail{background:#fbe0db;color:#8b1d12}
+table{border-collapse:collapse;width:100%;background:#fff}
+th,td{padding:6px 8px;border-bottom:1px solid #e6d6d0;text-align:left;vertical-align:top}
+td.r{font-weight:700}
+</style>
+</head>
+<body>
+<h1>Kiểm thử tự động: FFIT, ITA→Monk, chấm điểm, size, quyền riêng tư</h1>
+<div id="summary">Đang chạy…</div>
+<table><thead><tr><th>Nhóm</th><th>Trường hợp</th><th>Kết quả</th></tr></thead><tbody id="rows"></tbody></table>
+<script type="module">
+import { run } from './logic.test.js';
+const res = await run();
+const pass = res.filter(r => r.ok).length, fail = res.length - pass;
+const s = document.getElementById('summary');
+s.textContent = `${fail ? 'FAIL' : 'PASS'} ${pass}/${res.length} trường hợp đạt`;
+s.className = fail ? 'fail' : 'pass';
+s.dataset.pass = pass; s.dataset.total = res.length;
+document.getElementById('rows').innerHTML = res.map(r => `<tr><td>${r.group}</td><td>${r.name}</td><td class="r" style="color:${r.ok ? '#1f5a53' : '#8b1d12'}">${r.ok ? 'Đạt' : 'Lỗi: ' + r.err}</td></tr>`).join('');
+document.title = s.textContent;
+</script>
+</body>
+</html>

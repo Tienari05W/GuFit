@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GuFit · Tư vấn dáng &amp; size (demo đồ án)</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- Màn hình đồng ý xử lý dữ liệu (hiện ở lần đầu, mở lại được) -->
+<div class="modal" id="consent" role="dialog" aria-modal="true" aria-labelledby="cTitle" hidden>
+  <div class="box">
+    <span class="demo-badge">BẢN DEMO ĐỒ ÁN</span>
+    <h2 id="cTitle" style="margin-top:10px">Trước khi bắt đầu: dữ liệu của bạn</h2>
+    <p>Công cụ tư vấn dáng và size của GuFit có thể dùng ảnh hoặc camera để đo tỉ lệ cơ thể và tông da. Chúng tôi cam kết:</p>
+    <ul>
+      <li><b>Ảnh xử lý ngay trên thiết bị của bạn.</b> Ảnh và hình camera không được tải lên máy chủ nào.</li>
+      <li><b>Chỉ lưu con số</b> (số đo, tỉ lệ, mã tông da, lựa chọn quiz) trong trình duyệt của bạn. Không lưu ảnh.</li>
+      <li><b>Bạn xóa được bất cứ lúc nào</b> bằng nút "Xóa dữ liệu của tôi".</li>
+      <li>Kết quả chỉ mang tính gợi ý; dữ liệu sản phẩm, bảng size và trọng số trong demo là số liệu minh họa.</li>
+    </ul>
+    <label style="display:flex;gap:10px;align-items:flex-start;font-size:15px"><input type="checkbox" id="cSave" checked style="width:20px;height:20px;margin-top:2px"> Cho phép lưu các con số trên trình duyệt này để lần sau không phải nhập lại.</label>
+    <div class="row">
+      <button class="btn" id="cAll">Đồng ý, dùng cả ảnh/camera</button>
+      <button class="btn ghost" id="cNum">Chỉ dùng số đo, không dùng ảnh</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<!-- Khung thử đồ trực tiếp nổi ngay trên trang sản phẩm -->
+<div class="tryon" id="tryon" role="dialog" aria-label="Thử đồ trực tiếp" hidden>
+  <div class="to-hd"><b>Thử đồ trực tiếp · Gu<span>Fit</span></b><button id="toClose" aria-label="Đóng">&times;</button></div>
+  <div class="to-stage">
+    <canvas id="toCv" width="480" height="640"></canvas>
+    <div class="to-pill" id="toStatus">Đang bật camera…</div>
+    <button class="to-nav prev" id="toPrev" aria-label="Sản phẩm trước">&#8249;</button>
+    <button class="to-nav next" id="toNext" aria-label="Sản phẩm sau">&#8250;</button>
+  </div>
+  <div class="to-ft"><div><div class="to-name" id="toName"></div><div class="note" id="toPrice"></div></div><div id="toCols"></div></div>
+</div>
+
+<header class="top"><div class="wrap">
+  <div class="logo">Gu<span>Fit</span></div>
+  <nav class="menu"><span>Hàng mới</span><span>Áo</span><span>Quần &amp; váy</span><span>Đầm</span><b>Tư vấn dáng &amp; size</b></nav>
+  <button class="privbtn" id="openPriv">Quyền riêng tư</button>
+</div></header>
+
+<div class="hero"><div class="wrap">
+  <span class="demo-badge">DEMO · SỐ LIỆU MINH HỌA</span>
+  <h1 style="margin-top:8px">Chọn đồ hợp gu, hợp dáng, đúng size</h1>
+  <p class="lead">Trên website riêng của thương hiệu GuFit: trả lời vài câu về sở thích, tải ảnh đứng thẳng (hoặc dùng camera) và nhập số đo. Hệ thống phân loại dáng, xếp hạng sản phẩm bằng điểm có giải thích, gợi ý size kèm độ chắc chắn và cho thử đồ AR 2D.</p>
+  <div class="steps">
+    <a href="#quiz">1. Sở thích</a><a href="#photo">2. Ảnh &amp; số đo</a><a href="#shape">3. Phân tích dáng</a><a href="#skin">4. Tông da</a><a href="#recs">5. Gợi ý</a><a href="#size">6. Size</a><a href="#ar">7. Thử đồ AR</a><a href="#privacy">8. Dữ liệu của bạn</a><a href="thu-do-3d-vai.html" style="font-weight:700">Thử áo 3D ✦</a>
+  </div>
+  <p class="note" style="margin-top:12px">Bản demo cho đồ án môn học. Thương hiệu, sản phẩm, giá, bảng size, ngưỡng và trọng số đều là số liệu minh họa. Ảnh được xử lý ngay trên trình duyệt, không gửi đi đâu.</p>
+</div></div>
+
+<main class="wrap">
+<div class="grid two">
+  <div style="display:grid;gap:20px;align-content:start">
+    <section class="panel" id="quiz">
+      <h2>1. Sở thích của bạn</h2>
+      <div class="sub">Quiz ngắn. Sở thích là thành phần nặng nhất trong điểm.</div>
+      <div class="q"><h3>Nhóm màu bạn hay mặc</h3><div class="chips" id="qColor"></div></div>
+      <div class="q"><h3>Phong cách</h3><div class="chips" id="qStyle"></div></div>
+      <div class="q"><h3>Muốn che vùng nào</h3><div class="chips" id="qHide"></div></div>
+      <div class="q"><h3>Muốn khoe vùng nào</h3><div class="chips" id="qShow"></div></div>
+      <div class="q"><h3>Tông da của bạn ngả</h3><div class="chips" id="qUnder"></div></div>
+    </section>
+
+    <section class="panel" id="photo">
+      <h2>2. Ảnh và số đo</h2>
+      <div class="sub">Webcam: bấm "Đo dáng bằng webcam", lùi ra 2–2,5 m cho camera thấy từ đầu đến chân; khi đủ người sẽ đếm 3 giây rồi tự chụp và đo ngay tại đây. Muốn thử đồ trực tiếp thì dùng mục 7. Ảnh: chụp thẳng, thấy từ đầu đến chân, tay hơi dang khỏi người, mặc đồ gọn. Số đo vòng (cm) giúp phân loại theo FFIT và chọn size chính xác hơn.</div>
+      <div class="row">
+        <label class="file" id="fileLbl">Tải ảnh lên<input type="file" id="file" accept="image/*"></label>
+        <button class="btn ghost" id="camBtn">Đo dáng bằng webcam</button><button class="btn ghost" id="camStop" hidden>Tắt camera</button>
+        <button class="btn ghost" id="sampleBtn" title="Dùng số đo tỉ lệ mẫu, không cần ảnh">Dùng tỉ lệ ảnh mẫu</button>
+      </div>
+      <div class="status" id="status"></div>
+      <div class="bar" id="loadbar" hidden><i></i></div>
+      <div class="stage" id="stage"><div class="ph" id="ph">Chưa có ảnh. Bạn vẫn xem được gợi ý từ số đo bên dưới (đang điền sẵn số đo ví dụ của "bạn Lan").</div><canvas id="cv" hidden></canvas></div>
+      <div class="meas">
+        <div><label for="mH">Chiều cao (cm)</label><input id="mH" type="number" inputmode="decimal" min="100" max="220" value="160"></div>
+        <div><label for="mN">Vòng ngực N</label><input id="mN" type="number" inputmode="decimal" min="50" max="160" value="88"></div>
+        <div><label for="mE">Vòng eo E</label><input id="mE" type="number" inputmode="decimal" min="40" max="160" value="66"></div>
+        <div><label for="mM">Vòng mông M</label><input id="mM" type="number" inputmode="decimal" min="50" max="170" value="90"></div>
+        <div><label for="mHH">Mông cao (tùy chọn)</label><input id="mHH" type="number" inputmode="decimal" placeholder="vd 84"></div>
+      </div>
+      <div class="row" style="margin-top:10px"><button class="btn ghost" id="clearM">Xóa số đo vòng (chỉ dùng ảnh)</button></div>
+    </section>
+  </div>
+
+  <div style="display:grid;gap:20px;align-content:start">
+    <section class="panel" id="shape">
+      <h2>3. Phân tích dáng người</h2>
+      <div class="sub">Hai nguồn: tỉ lệ đo từ ảnh (MediaPipe Pose, ngưỡng chênh 5%) và công thức FFIT từ số đo vòng. Thứ tự ưu tiên: bạn tự chọn → FFIT (nếu có đủ 3 vòng và khớp) → ảnh.</div>
+      <div id="verdict"></div>
+      <h3 style="margin-top:16px">a. Từ ảnh: tỉ lệ vai, eo, hông</h3>
+      <div id="photoTbl" class="note">Chưa có ảnh.</div>
+      <details><summary>Ngưỡng dùng cho ảnh (giả định của nhóm, chỉnh được)</summary>
+        <div class="meas">
+          <div><label for="tShape">Chênh vai–hông (%)</label><input id="tShape" type="number" value="5" step="1"></div>
+          <div><label for="tHour">Eo / TB(vai, hông) ≤ (đồng hồ cát)</label><input id="tHour" type="number" value="0.75" step="0.01"></div>
+          <div><label for="tApple">Eo / max(vai, hông) ≥ (quả táo)</label><input id="tApple" type="number" value="0.9" step="0.01"></div>
+        </div>
+      </details>
+      <h3 style="margin-top:16px">b. Từ số đo: công thức FFIT (cm)</h3>
+      <div class="sub" style="margin:2px 0 6px">Theo Lee, Istook, Nam &amp; Park (2007), đổi inch sang cm. Xét lần lượt từ trên xuống, dáng đầu tiên thỏa điều kiện được chọn.</div>
+      <div id="ffitTbl" class="scroll"></div>
+      <div class="row" style="margin-top:12px"><label for="ovShape" style="font-size:14px">Bạn tự chọn dáng (ghi đè):</label><select id="ovShape" style="max-width:240px"></select></div>
+    </section>
+
+    <section class="panel" id="skin">
+      <h2>4. Tông da</h2>
+      <div class="sub">Lấy mẫu vùng má trên ảnh, đổi sang CIELAB, tính ITA, rồi gán tông Monk có góc ITA gần nhất (thang Monk 10 tông). Chỉ dùng như luật mềm (10% của điểm sở thích); bạn luôn tự chọn lại được.</div>
+      <div id="skinOut"></div>
+      <div class="swatches" id="monk"></div>
+      <div id="skinNote"></div>
+    </section>
+  </div>
+</div>
+
+<section class="panel" id="recs">
+  <h2>5. Gợi ý cho bạn</h2>
+  <div class="formula" id="fx"></div>
+  <div class="wts">
+    <div><label for="wP">Sở thích: <b id="wPv"></b></label><input type="range" id="wP" min="0" max="1" step="0.05" value="0.5"></div>
+    <div><label for="wD">Hợp dáng: <b id="wDv"></b></label><input type="range" id="wD" min="0" max="1" step="0.05" value="0.3"></div>
+    <div><label for="wS">Size: <b id="wSv"></b></label><input type="range" id="wS" min="0" max="1" step="0.05" value="0.2"></div>
+  </div>
+  <div class="row" style="justify-content:space-between">
+    <div class="legend"><span><i style="background:var(--acc)"></i>Sở thích</span><span><i style="background:var(--acc2)"></i>Hợp dáng</span><span><i style="background:var(--c3)"></i>Size</span></div>
+    <div class="row"><button class="btn ghost" id="resetW" style="min-height:38px;padding:6px 12px">Trọng số mặc định</button><label for="kind" style="font-size:14px">Lọc:</label><select id="kind" style="width:auto"><option value="all">Tất cả</option><option value="top">Áo</option><option value="bottom">Quần, váy</option><option value="dress">Đầm</option></select></div>
+  </div>
+  <div class="prods" id="prods" style="margin-top:12px"></div>
+  <details><summary>Cách tính từng thành phần</summary>
+    <p><b>Bước 1, lọc:</b> sản phẩm hết size khuyên dùng bị đưa xuống cuối, không xếp hạng.</p>
+    <p><b>Sở thích</b> = 0,5 × khớp màu + 0,4 × khớp phong cách + 0,1 × hợp tông da. Khớp = 1 nếu thuộc nhóm bạn chọn, 0,2 nếu không. Hợp tông da = 0,6 × hợp tông ấm/lạnh + 0,4 × độ tương phản sáng tối giữa màu áo và tông Monk.</p>
+    <p><b>Hợp dáng</b>: bắt đầu 0,6; có đặc điểm "ưu tiên" của dáng thì 1,0; có đặc điểm "hạ điểm" thì 0,2. Sau đó cộng trừ theo vùng muốn che/khoe: lộ vùng muốn che −0,3; che được vùng muốn che +0,1; khoe vùng muốn khoe +0,15. Giới hạn trong 0–1. Không loại hẳn sản phẩm nào vì dáng.</p>
+    <p><b>Size</b> = độ chắc chắn của size khuyên dùng (mục 6).</p>
+    <p><b>Điểm tổng</b> chia cho tổng trọng số nên luôn nằm trong 0–1 khi bạn kéo thanh trượt.</p>
+  </details>
+</section>
+
+<div class="grid two">
+  <section class="panel" id="size">
+    <h2>6. Tư vấn size</h2>
+    <div class="sub">Chọn "Xem size" ở một sản phẩm. So số đo của bạn với bảng size (minh họa), mỗi size có tâm ±2 cm.</div>
+    <div id="sizeOut"></div>
+  </section>
+  <section class="panel" id="ar">
+    <h2>7. Thử đồ AR 2D (giai đoạn 2)</h2>
+    <div class="sub">Hình webcam hiện như soi gương, quần áo phủ liên tục theo chuyển động. Ảnh áo được uốn theo lưới tam giác: thân áo bám vai (11, 12) và hông (23, 24), tay áo gập theo khuỷu (13, 14) và cổ tay (15, 16); áo hòa sáng, lấy nếp gấp từ áo thật, bàn tay vẽ đè lên áo; quần và váy neo vào hông (23, 24), gối (25, 26), cổ chân (27, 28). Giúp xem màu, kiểu và phối đồ; không dùng để kết luận vừa size.</div>
+    <div class="row"><span id="arPick" class="note"></span></div>
+    <div class="note" id="imgInfo"></div>
+    <div class="row" style="margin-top:8px"><button class="btn" id="arCam">Soi gương trực tiếp (webcam)</button><button class="btn" id="snapBtn" hidden>Chụp để đo dáng</button><button class="btn ghost" id="arStop" hidden>Tắt camera</button><button class="btn ghost" id="fsBtn">Toàn màn hình</button></div>
+    <div class="note" style="margin-top:6px">Mẹo: chỉ thử áo thì đứng hoặc ngồi gần camera, thấy đầu và hai vai là đủ. Thử quần, váy, đầm hoặc đo dáng thì đặt máy ngang hông, lùi ra 2–2,5 m để camera thấy từ đầu đến chân.</div>
+    <div class="stage" id="arStage"><div class="ph" id="arPh">Tải ảnh ở mục 2 hoặc bật camera, rồi bấm "Thử AR" ở sản phẩm.</div><canvas id="arCv" hidden></canvas><video id="vid" playsinline muted hidden></video></div>
+    <div class="status" id="arStatus"></div>
+  </section>
+</div>
+
+<section class="panel" id="privacy" style="margin-top:20px">
+  <h2>8. Dữ liệu của bạn</h2>
+  <div class="sub">Ảnh và hình camera chỉ nằm trong bộ nhớ của tab này và không bao giờ được lưu hay gửi đi. Dưới đây là toàn bộ những gì được lưu trên trình duyệt (chỉ có số và mã lựa chọn).</div>
+  <div class="row">
+    <span id="consentState" class="note"></span>
+    <button class="btn ghost" id="reConsent">Xem lại điều khoản đồng ý</button>
+    <button class="btn danger" id="delData">Xóa dữ liệu của tôi</button>
+  </div>
+  <pre class="store" id="storeView" aria-label="Dữ liệu đang lưu"></pre>
+</section>
+</main>
+
+<footer><div class="wrap">
+  <p><b>Ghi chú phương pháp.</b> Phân loại dáng theo FFIT (Simmons, Istook &amp; Devarajan; ngưỡng cm theo Lee et al., 2007), xây dựng trên phụ nữ Mỹ nên cần kiểm tra lại với người Việt. "Quả táo" là nhóm bổ sung của bảng rút gọn, không có trong FFIT. Tông da: ITA theo Chardon (1991), thang Monk 10 tông do Google công bố năm 2022; ánh sáng và camera làm lệch màu. Điểm mốc cơ thể: Google MediaPipe Pose Landmarker (33 điểm, có mặt nạ phân đoạn), chạy trên trình duyệt.</p>
+  <p>Mọi sản phẩm, giá, bảng size, ngưỡng và trọng số trong demo là giả định minh họa, cần hiệu chỉnh bằng dữ liệu thật và A/B test trước khi dùng thực tế.</p>
+</div></footer>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
